@@ -371,6 +371,41 @@ A asserção foi corrigida no commit `d8e71c9` (`fix: corrige teste para restabe
 
 ---
 
-## 5. Conclusão
+## 5. Testes Não Funcionais, Rate Limiting e Smoke Test no CI (Atualização — 01/12/2026)
+
+Em complemento à entrega da Tarefa 04 (alinhado ao Roteiro de Aula Prática de Testes Não Funcionais, *Smoke Testing* e *Quality Gates*), o PR [#1](https://github.com/JaineSouz/projetoPNLD/pull/1) na branch `task/612-ci-cd` foi atualizado e mergeado na `main` com as seguintes implementações:
+
+### 5.1 Deep Health Check (`GET /health`)
+- O arquivo `health.php` foi evoluído para executar uma consulta real na conexão ativa com o MySQL (`SELECT 1;`).
+- Retorna **HTTP 200 OK** com `{ "status": "UP", "checks": { "database": "UP" } }` quando operacional, ou **HTTP 503 Service Unavailable** com `{ "status": "DOWN", "checks": { "database": "DOWN" } }` em caso de falha ou ausência de configuração, validado em `tests/HealthCheckTest.php`.
+
+### 5.2 Defesa contra DoS / *Rate Limiting* (`HTTP 429`)
+- Implementado o módulo `php/rate_limit.php` integrado ao `POST` de `login.php`, limitando a **5 requisições por minuto por IP**.
+- Ao exceder o limite, a aplicação bloqueia a requisição retornando **HTTP 429 Too Many Requests** e o cabeçalho `Retry-After`.
+- Criado o teste de integração `tests/RateLimitTest.php` validando as 5 tentativas permitidas e o bloqueio na 6ª tentativa com status `429` e presença do cabeçalho `Retry-After`.
+
+### 5.3 Smoke Test como *Quality Gate* em Pull Requests
+- Adicionado o step **`Executar Smoke Test (/health)`** diretamente no job `1. CI - Linter, Testes e Cobertura (Quality Gate)` em `.github/workflows/ci.yml`, iniciando o servidor PHP conectado ao container MySQL 8.4 e validando `http://127.0.0.1:8000/health` via `curl --fail --retry 5 --retry-all-errors --retry-delay 2` antes de liberar o merge.
+
+### 5.4 Teste de Carga Local (`k6`)
+Executado localmente via Docker (`30 VUs` durante `20s`) contra o endpoint `GET /health`:
+
+| Métrica | Resultado obtido | Critério / Threshold |
+| :--- | :--- | :--- |
+| **Throughput (RPS)** | `522.92 req/s` (`10.475` requisições) | — |
+| **Latência `p95`** | `80.55 ms` | `< 300 ms` (Aprovado) |
+| **Latência média / mediana** | `56.34 ms` / `48.29 ms` | — |
+| **Taxa de falhas** | `0.00%` (`0 / 10.475`) | `< 1%` (Aprovado) |
+
+### 5.5 Evidência do *Quality Gate* no PR #1 (Falha Intencional e Restabelecimento)
+- Foi realizada a simulação de falha intencional em `health.php` (commit `705ea32`), causando a reprovação automática do job `1. CI - Linter, Testes e Cobertura (Quality Gate)` em `pull_request` e `push`, seguida do revert (commit `15045f3`) que restabeleceu a esteira verde e liberou o merge na `main`.
+
+<img width="939" height="441" alt="image" src="https://github.com/user-attachments/assets/8cceaac1-e22c-4487-afd4-cbc44f3902aa" />
+
+<img width="928" height="428" alt="image" src="https://github.com/user-attachments/assets/9622feb9-81b9-4f2d-9172-e9fa9217458b" />
+
+---
+
+## 6. Conclusão
 
 A implementação demonstrou na prática a integração entre a teoria da cultura DevOps e a automação de processos de entrega de software. A configuração da esteira automatizada no GitHub Actions, associada ao Docker e a endpoints de monitoramento de integridade (*Smoke Testing*), garante que a qualidade seja aferida continuamente desde a escrita do código (*Shift-Left*) até a validação em tempo de execução (*Shift-Right*), consolidando a suíte de testes como um *Quality Gate* indispensável para a estabilidade e confiabilidade do produto.
