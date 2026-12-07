@@ -86,16 +86,66 @@
 
 6. **Criação da tabela de empréstimos:** Escreva o comando DDL para criar a tabela `emprestimos` contendo os campos `id` (INT AUTO_INCREMENT PRIMARY KEY), `livro_id` (INT), `data_emprestimo` (DATE) e `devolvido` (BOOLEAN), com restrição de chave estrangeira referenciando `livros(id)`.
     - Resposta:
+    ```sql
+    CREATE TABLE emprestimos (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    livro_id INT NOT NULL,
+    data_emprestimo DATE NOT NULL,
+    devolvido BOOLEAN DEFAULT FALSE,
+    CONSTRAINT fk_emprestimo_livro
+        FOREIGN KEY (livro_id) REFERENCES livros(id)
+    );
+    ```
 7. **Carga da tabela empréstimos:** Escreva as instruções `INSERT` para cadastrar três registros de empréstimos, sendo dois com status não devolvido (`FALSE` ou `0`) e um devolvido (`TRUE` ou `1`).
     - Resposta:
+    ```sql
+    INSERT INTO emprestimos (data_emprestimo, devolvido) VALUES
+    ('2026-11-10', FALSE),
+    ('2026-11-15', FALSE),
+    ('2026-10-20', TRUE);
+    ```
 8. **Consulta de pendências:** Escreva uma consulta que liste todos os empréstimos pendentes (não devolvidos), trazendo o título do livro, a data de empréstimo e o nome do autor do livro.
     - Resposta:
+    ```sql
+    SELECT 
+    l.titulo AS livro,
+    e.data_emprestimo,
+    a.nome AS autor
+    FROM emprestimos e
+    INNER JOIN livros l ON e.livro_id = l.id
+    INNER JOIN autores a ON l.autor_id = a.id
+    WHERE e.devolvido = FALSE;
+    ```
 9. **Filtragem de grupos com HAVING:** Escreva uma consulta que agrupe os livros por autor e retorne a contagem total de obras de cada um, filtrando exclusivamente autores que possuem mais de 1 livro cadastrado (`HAVING COUNT(*) > 1`).
     - Resposta:
+    ```sql
+    SELECT 
+    a.nome AS autor,
+    COUNT(l.id) AS total_livros
+    FROM autores a
+    INNER JOIN livros l ON a.id = l.autor_id
+    GROUP BY a.id, a.nome
+    HAVING COUNT(l.id) > 1;
+    ```
 10. **Atualização proporcional (UPDATE):** Execute uma instrução DML para reajustar o preço de um livro específico em 10% de acréscimo. Transcreva a consulta `UPDATE` utilizada e comente o resultado.
     - Resposta:
+    ```sql
+    UPDATE livros
+    SET preco = ROUND(preco * 1.10, 2)
+    WHERE id = 1;
+    ```
+    Ao executar a instrução, o SGBD localiza exclusivamente o registro correspondente ao id = 1, multiplica o valor atual da coluna preco por 1.10 (acréscimo de 10%) e arredonda o resultado para duas casas decimais com ROUND. O comando retorna a confirmação de 1 linha afetada (Rows matched: 1, Changed: 1), mantendo os demais livros inalterados graças à cláusula WHERE.
+
 11. **Remoção condicional (DELETE):** Cadastre um novo autor sem nenhum livro associado e, em seguida, execute a instrução `DELETE` para removê-lo da tabela `autores`. Explique por que essa remoção foi aceita sem violar a restrição de chave estrangeira.
     - Resposta:
+    ```sql
+    -- 1. Cadastro do autor sem livros associados
+    INSERT INTO autores (nome, pais) VALUES ('Autor Temporário', 'Brasil');
+
+    -- 2. Remoção do autor recém-cadastrado
+    DELETE FROM autores WHERE nome = 'Autor Temporário';
+    ```
+    A remoção foi aceita sem erros porque a restrição de chave estrangeira (FOREIGN KEY) impede a exclusão de um registro pai apenas quando existem registros filhos referenciando-o na tabela livros. Como o autor recém-criado não possuía nenhum livro vinculado ao seu id, a integridade referencial não foi violada e o MariaDB permitiu o DELETE.
 
 ### Bloco C: Administração e Privilégios Avançados
 
