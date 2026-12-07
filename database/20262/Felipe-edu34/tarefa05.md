@@ -250,3 +250,110 @@ Total de objetos hidratados: 2
 ```
 
 ---
+
+## 4. Análise Comparativa
+
+### 4.1. Comparação Lado a Lado: SQL Manual (Parte A) vs. SQL Gerado pelo ORM (Parte B)
+
+#### A) Operações de Inserção (`INSERT`)
+
+| Aspecto | Parte A — SQL Manual (`acesso_direto.py`) | Parte B — SQL Gerado pelo SQLAlchemy (`echo=True`) |
+| :--- | :--- | :--- |
+| **Comando SQL (`autores`)** | `INSERT INTO autores (nome, nacionalidade) VALUES (%s, %s)` | `INSERT INTO autores (nome, nacionalidade) VALUES (%(nome)s, %(nacionalidade)s)` |
+| **Comando SQL (`livros`)** | `INSERT INTO livros (titulo, ano, autor_id) VALUES (%s, %s, %s)` | `INSERT INTO livros (titulo, ano, autor_id) VALUES (%(titulo)s, %(ano)s, %(autor_id)s)` |
+| **Estilo de Parametrização** | Posicional (`format` / tupla): `('Dom Casmurro', 1899, 1)` | Nomeado (`pyformat` / dicionário): `{'titulo': 'A Hora da Estrela', 'ano': 1977, 'autor_id': 2}` |
+| **Resolução da Chave Estrangeira** | Manual: captura explícita de `autor_id = cursor.lastrowid` entre os dois `cursor.execute()`. | Automática (*Unit of Work*): o ORM ordena os `INSERT`s topologicamente, captura a PK gerada (`2`) e popula `autor_id` antes do `COMMIT`. |
+
+#### B) Operação de Consulta com Junção (`SELECT ... JOIN`)
+
+**SQL Manual (Parte A):**
+```sql
+SELECT
+    l.id,
+    l.titulo,
+    l.ano,
+    a.nome AS autor_nome
+FROM livros AS l
+INNER JOIN autores AS a
+    ON l.autor_id = a.id
+ORDER BY l.id ASC
+```
+
+**SQL Real Gerado pelo ORM (Parte B — capturado via `echo=True`):**
+```sql
+SELECT
+    livros.id,
+    livros.titulo,
+    livros.ano,
+    livros.autor_id,
+    autores_1.id AS id_1,
+    autores_1.nome,
+    autores_1.nacionalidade
+FROM livros
+LEFT OUTER JOIN autores AS autores_1
+    ON autores_1.id = livros.autor_id
+ORDER BY livros.id ASC
+```
+
+**Principais diferenças técnicas observadas na inspeção do log:**
+
+1. **Projeção de Colunas:** Na Parte A, projetamos enxutamente apenas as **4 colunas** exigidas pela saída (`l.id`, `l.titulo`, `l.ano` e `a.nome`), reduzindo o tráfego de rede. Na Parte B, `select(Livro).options(joinedload(Livro.autor))` projetou todas as **7 colunas** das duas tabelas (`livros.*` e `autores.*`), pois o *Data Mapper* precisa hidratar objetos `Livro` e `Autor` completos e consistentes no *Identity Map* da `Session`.
+2. **Tipo de `JOIN` (`INNER JOIN` vs. `LEFT OUTER JOIN`):** Na Parte A, escrevemos `INNER JOIN` sabendo que `livros.autor_id` é `NOT NULL`. O `joinedload()` do SQLAlchemy gera por padrão um `LEFT OUTER JOIN` para garantir semântica segura de carregamento de entidade raiz (nunca descartar instâncias da tabela principal caso uma relação seja opcional). No SQLAlchemy, é possível instruir explicitamente `joinedload(Livro.autor, innerjoin=True)` quando se deseja forçar `INNER JOIN`.
+3. **Geração de Aliases:** Na Parte A, adotamos aliases curtos de domínio (`l`, `a`, `autor_nome`). Na Parte B, o compilador SQL do SQLAlchemy renomeou a tabela juntada para `autores AS autores_1` e desambiguou a chave primária repetida no conjunto de resultados como `autores_1.id AS id_1`, evitando colisão com `livros.id` e permitindo também auto-junções seguras.
+4. **Sondagem Inicial do Dialeto e Ciclo de Vida da Transação:** O log do ORM revelou 3 consultas iniciais de metadados no primeiro checkout da conexão (`SELECT DATABASE()`, `SELECT @@sql_mode` e `SELECT @@lower_case_table_names`) e o encerramento limpo da transação somente-leitura via `ROLLBACK` ao fechar a `Session` (comportamento padrão PEP 249 para liberar locks antes de devolver a conexão ao *Connection Pool*).
+
+### 4.2. Tabela Comparativa de Prós e Contras Observados na Prática
+
+| Critério | Driver Direto (`mysql-connector-python`) | Framework ORM (`SQLAlchemy 2.0`) |
+| :--- | :--- | :--- |
+| **Produtividade** | **Menor em domínios grandes:** exige escrita manual de SQL, gerenciamento explícito de cursores, chaves geradas e mapeamento manual de tuplas. | **Alta:** persistência de grafos de objetos inteiros com `session.add()`, gerenciamento automático de FKs, transações e pool de conexões. |
+| **Clareza e Manutenibilidade** | **Boa para queries isoladas**, mas espalha strings SQL pelo código e acopla índices posicionais de tuplas à ordem das colunas no `SELECT`. | **Excelente para regras de negócio:** código expressivo, fortemente tipado (`Mapped[T]`), autocompletar na IDE e refatoração centralizada em `models.py`. |
+| **Curva de Aprendizado** | **Baixa:** basta dominar SQL padrão e os métodos essenciais da DB-API 2.0 (`connect`, `cursor`, `execute`, `fetchall`, `commit`). | **Moderada a Alta:** exige compreender ciclo de vida da `Session`, *Unit of Work*, estados de objetos (*Transient*, *Pending*, *Persistent*, *Detached*) e estratégias de *Loading*. |
+| **Controle sobre o SQL e Performance** | **Total (máximo controle):** o SGBD executa exatamente as colunas, índices, `JOIN`s e otimizações escritas pelo engenheiro. | **Indireto:** requer inspeção de logs (`echo=True`) e ajuste explícito de opções (`joinedload`, `selectinload`, `load_only`) para evitar sobrecarga de colunas ou queries subótimas. |
+| **Segurança e Portabilidade** | Segura **desde que** o desenvolvedor discipline-se a sempre usar parâmetros `%s` (nunca `f-strings`); SQL pode conter sintaxe específica do SGBD. | **Segurança nativa por padrão** (toda expressão gera *bind parameters* automaticamente) e alta portabilidade entre dialetos relacionais (MariaDB, PostgreSQL, SQLite). |
+
+---
+
+## 5. Prevenção do Problema N+1
+
+### 5.1. O que é o Problema de Consultas N+1 no *Lazy Loading*
+
+Em frameworks ORM, a estratégia padrão de carregamento de relacionamentos costuma ser o ***Lazy Loading*** (carregamento preguiçoso): quando executamos `select(Livro)` sem opções adicionais, o ORM busca inicialmente apenas os dados da tabela `livros` (**1 consulta inicial**, retornando $N$ livros).
+
+Em seguida, ao iterar sobre os objetos em um laço `for livro in livros:` e acessar o atributo navegacional `livro.autor.nome`, o ORM detecta que o objeto `Autor` correspondente ainda não está em memória e dispara silenciosamente uma nova consulta individual (`SELECT ... FROM autores WHERE autores.id = %(pk_1)s`) para cada livro iterado (**mais $N$ consultas** — salvo apenas quando há repetição do mesmo autor já presente no *Identity Map* da sessão atual).
+
+Em uma listagem com $N = 500$ livros de autores distintos, o *Lazy Loading* transformaria uma operação simples em **$1 + 500 = 501$ viagens de ida e volta (*round-trips*) de rede ao SGBD**, degradando severamente a latência e a vazão da aplicação.
+
+### 5.2. Como o `joinedload(Livro.autor)` Eliminou o Problema N+1 na Prática
+
+No script [`com_orm.py`](https://github.com/Felipe-edu34/dct2201-tarefa05-odbc-orm/blob/main/com_orm.py), aplicamos explicitamente a diretiva de **carregamento antecipado (*Eager Loading*)** via `.options(joinedload(Livro.autor))`:
+
+```python
+stmt = (
+    select(Livro)
+    .options(joinedload(Livro.autor))
+    .order_by(Livro.id.asc())
+)
+livros = session.scalars(stmt).all()
+```
+
+Essa instrução alterou o plano de busca do SQLAlchemy para incluir um `LEFT OUTER JOIN autores AS autores_1 ON autores_1.id = livros.autor_id` na própria consulta principal, trazendo todas as colunas de `livros` e `autores` em **1 única ida ao banco de dados** ($O(1)$ consultas independentemente do valor de $N$).
+
+A eliminação completa do problema `N+1` fica comprovada diretamente pelo **log real do `echo=True`** obtido na execução:
+
+```text
+2026-12-07 18:57:18,274 INFO sqlalchemy.engine.Engine SELECT livros.id, livros.titulo, livros.ano, livros.autor_id, autores_1.id AS id_1, autores_1.nome, autores_1.nacionalidade 
+FROM livros LEFT OUTER JOIN autores AS autores_1 ON autores_1.id = livros.autor_id ORDER BY livros.id ASC
+2026-12-07 18:57:18,275 INFO sqlalchemy.engine.Engine [generated in 0.00090s] {}
+
+=== Livros Cadastrados (ORM + Eager Loading — Sem Consultas N+1 no Loop) ===
+ID   | Título                       | Ano    | Autor
+--------------------------------------------------------------------
+1    | Dom Casmurro                 | 1899   | Machado de Assis
+2    | A Hora da Estrela            | 1977   | Clarice Lispector
+--------------------------------------------------------------------
+Total de objetos hidratados: 2
+2026-12-07 18:57:18,277 INFO sqlalchemy.engine.Engine ROLLBACK
+```
+
+Observa-se no registro de execução acima que, durante toda a iteração do laço `for` sobre os 2 livros de autores distintos (`Machado de Assis` e `Clarice Lispector`), ao avaliar `livro.autor.nome`, **nenhum comando `SELECT` adicional foi emitido pelo `sqlalchemy.engine.Engine`**: ambos os objetos `Autor` já haviam sido instanciados e vinculados em memória a partir da única consulta com `JOIN`.
