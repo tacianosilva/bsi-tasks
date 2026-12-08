@@ -191,16 +191,24 @@ recomendações para estoque baixo, produtos próximos do vencimento e itens com
 
 **Equipe:** Arthur José dos Santos Azevedo (`@arthurazvd`).
 
-**Tecnologias:** Python, Django, Django REST Framework, SQLite, pytest, pytest-django, pytest-cov e GitHub Actions.
+**Tecnologias:** Python, Django, Django REST Framework, React, SQLite, PostgreSQL, pytest, pytest-django, pytest-cov, Playwright, Mutmut, SonarQube, Docker e GitHub Actions.
 
   * Link Repositório: <https://github.com/arthurazvd/comercializa>
-  * Link Documento de Visão:
-  * Link Relatório do Estado Atual dos Testes:
-  * Link Plano de Teste Geral (PTG):
-  * Link Plano de Teste das Iterações 1 e 2 (PTI):
-  * Link Relatório P3 (Testes de Sistema, IA, Usabilidade e Acessibilidade):
-  * Link Testes de Sistema (E2E):
-  * Link SonarQube LABENS: <https://labens.dct.ufrn.br/sonarqube/>
+  * [Documento de Visão](https://github.com/arthurazvd/comercializa/blob/main/docs/01-visao-do-projeto.md)
+  * [Relatório do Estado Atual dos Testes](https://github.com/arthurazvd/comercializa/blob/main/docs/13-estado-atual-testes.md)
+  * [Plano de Teste Geral (PTG)](https://github.com/arthurazvd/comercializa/blob/main/docs/15-plano-teste-geral.md)
+  * [Plano de Teste das Iterações 1 e 2 (PTI)](https://github.com/arthurazvd/comercializa/blob/main/docs/16-plano-teste-iteracoes-01-02.md)
+  * [Relatório P3 (Testes de Sistema, IA, Usabilidade e Acessibilidade)](https://github.com/arthurazvd/comercializa/blob/main/docs/relatorio-testes-sistema-ia.md)
+  * [Testes de Sistema (E2E)](https://github.com/arthurazvd/comercializa/tree/main/frontend/tests/e2e)
+  * [SonarQube LABENS](https://labens.dct.ufrn.br/sonarqube/dashboard?id=comercializa&codeScope=new)
+  * [Relatório de Testes de Mutação — 98,63%](https://github.com/arthurazvd/comercializa/blob/main/docs/27-testes-de-mutacao.md)
+  * [Relatório Técnico de CI/CD](https://github.com/arthurazvd/comercializa/blob/main/docs/relatorio-ci-cd.md)
+  * [Workflow de CI/CD](https://github.com/arthurazvd/comercializa/blob/main/.github/workflows/ci.yml)
+  * [Execução aprovada do CI/CD](https://github.com/arthurazvd/comercializa/actions/runs/48049689476)
+  * [Aplicação publicada](https://comercializa-api.onrender.com)
+  * [Health Check](https://comercializa-api.onrender.com/health)
+  * [Issue da tarefa #16](https://github.com/arthurazvd/comercializa/issues/16)
+  * [Pull Request #17](https://github.com/arthurazvd/comercializa/pull/17)
 
 
 ### G6 — CapFlow
