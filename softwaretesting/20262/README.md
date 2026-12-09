@@ -91,7 +91,7 @@ Neste diretório temos as orientações, links de enunciados e registros de entr
 
 * `pauloandrehxh` (Paulo André Alves de Moura — G3):
   * Link Tarefa 1 (issue): https://github.com/tacianosilva/bsi-tasks/issues/457
-  * Link Tarefa 2 (issue):
+  * Link Tarefa 2 (issue): https://github.com/tacianosilva/bsi-tasks/issues/471
   * Link Tarefa 3 (issue):
   * Link Repositório do Projeto: <https://github.com/pauloandrehxh/arena-ufrn>
 
@@ -159,13 +159,14 @@ monopólio de horários por um único curso ou aluno.
 **Tecnologias:** React (JavaScript), Tailwind CSS, Node.js (Express), SQLite, Prisma ORM, Jest, React Testing Library e Cypress.
 
   * Link Repositório: <https://github.com/pauloandrehxh/arena-ufrn>
-  * Link Documento de Visão:
-  * Link Relatório do Estado Atual dos Testes:
-  * Link Plano de Teste Geral (PTG):
-  * Link Plano de Teste das Iterações 1 e 2 (PTI):
+  * Link Documento de Visão: <https://github.com/pauloandrehxh/arena-ufrn/blob/main/docs/visao.md>
+  * Link Relatório do Estado Atual dos Testes: <https://github.com/pauloandrehxh/arena-ufrn/blob/main/docs/estado_testes.md>
+  * Link Plano de Teste Geral (PTG): <https://github.com/pauloandrehxh/arena-ufrn/blob/main/docs/plano_teste.md>
+  * Link Plano de Teste das Iterações 1 e 2 (PTI): [Iteração 1](https://github.com/pauloandrehxh/arena-ufrn/blob/main/docs/iteracoes/iteracao01.md) e [Iteração 2](https://github.com/pauloandrehxh/arena-ufrn/blob/main/docs/iteracoes/iteracao02.md)
   * Link Relatório P3 (Testes de Sistema, IA, Usabilidade e Acessibilidade):
   * Link Testes de Sistema (E2E):
-  * Link SonarQube LABENS: <https://labens.dct.ufrn.br/sonarqube/>
+  * Link SonarQube LABENS: <https://labens.dct.ufrn.br/sonarqube/dashboard?id=arena-ufrn>
+  * Link Workflow de CI: [Configuração](https://github.com/pauloandrehxh/arena-ufrn/blob/main/.github/workflows/backend-ci.yaml) e [execução com sucesso](https://github.com/pauloandrehxh/arena-ufrn/actions/runs/37555641340)
 
 ### G4 — SpendSmart
 
