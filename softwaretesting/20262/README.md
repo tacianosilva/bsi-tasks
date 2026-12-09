@@ -80,8 +80,12 @@ Neste diretório temos as orientações, links de enunciados e registros de entr
 
 * `MViniciusCoffe` (Marcus Vinícius de Souza Azevedo — G4):
   * Link Tarefa 1 (issue): https://github.com/tacianosilva/bsi-tasks/issues/449
-  * Link Tarefa 2 (issue):
+  * Link Tarefa 2 (issue): https://github.com/tacianosilva/bsi-tasks/issues/468
+  * Link Tarefa 2 (entrega): [tarefas/MViniciusCoffe/tarefa02.md](tarefas/MViniciusCoffe/tarefa02.md)
   * Link Tarefa 3 (issue):
+  * Link Projeto 1 (issue): https://github.com/tacianosilva/bsi-tasks/issues/495
+  * Link Projeto 2 (issue): https://github.com/tacianosilva/bsi-tasks/issues/494
+  * Link Repositório do Projeto: <https://github.com/MViniciusCoffe/SpendSmart>
   * Link Repositório do Projeto (Backend): <https://github.com/MViniciusCoffe/SpendSmart-Backend>
   * Link Repositório do Projeto (Frontend): <https://github.com/MViniciusCoffe/SpendSmart-Frontend>
 
@@ -173,15 +177,16 @@ apresentar um painel com saldo, receitas e gastos.
 
 **Tecnologias:** JavaScript (React, Next.js e Jest), HTML, CSS, PostgreSQL (em nuvem), AWS e Git.
 
+  * Link Repositório: <https://github.com/MViniciusCoffe/SpendSmart>
   * Link Repositório (Backend — foco principal na disciplina): <https://github.com/MViniciusCoffe/SpendSmart-Backend>
   * Link Repositório (Frontend): <https://github.com/MViniciusCoffe/SpendSmart-Frontend>
-  * Link Documento de Visão:
-  * Link Relatório do Estado Atual dos Testes:
-  * Link Plano de Teste Geral (PTG):
-  * Link Plano de Teste das Iterações 1 e 2 (PTI):
+  * Link Documento de Visão: <https://github.com/MViniciusCoffe/SpendSmart/blob/main/docs/vision.md>
+  * Link Relatório do Estado Atual dos Testes: <https://github.com/MViniciusCoffe/SpendSmart/blob/main/docs/test-state-report.md>
+  * Link Plano de Teste Geral (PTG): <https://github.com/MViniciusCoffe/SpendSmart/blob/main/docs/test-plan.md>
+  * Link Plano de Teste das Iterações 1 e 2 (PTI): <https://github.com/MViniciusCoffe/SpendSmart/blob/main/docs/test-plan-iterations.md>
   * Link Relatório P3 (Testes de Sistema, IA, Usabilidade e Acessibilidade):
   * Link Testes de Sistema (E2E):
-  * Link SonarQube LABENS: <https://labens.dct.ufrn.br/sonarqube/>
+  * Link SonarQube LABENS: <https://labens.dct.ufrn.br/sonarqube/dashboard?id=spendsmart>
 
 ### G5 — Comercializa
 
