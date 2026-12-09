@@ -31,7 +31,7 @@ Neste diretório temos as orientações, links de enunciados e registros de entr
 
 * `arthurazvd` (Arthur José dos Santos Azevedo — G5):
   * Link Tarefa 1 (issue):
-  * Link Tarefa 2 (issue):
+  * Link Tarefa 2 (issue): https://github.com/tacianosilva/bsi-tasks/issues/477
   * Link Tarefa 3 (issue):
   * Link Repositório do Projeto: <https://github.com/arthurazvd/comercializa>
 
@@ -194,13 +194,13 @@ recomendações para estoque baixo, produtos próximos do vencimento e itens com
 **Tecnologias:** Python, Django, Django REST Framework, SQLite, pytest, pytest-django, pytest-cov e GitHub Actions.
 
   * Link Repositório: <https://github.com/arthurazvd/comercializa>
-  * Link Documento de Visão:
-  * Link Relatório do Estado Atual dos Testes:
-  * Link Plano de Teste Geral (PTG):
-  * Link Plano de Teste das Iterações 1 e 2 (PTI):
+  * Link Documento de Visão: <https://github.com/arthurazvd/comercializa/blob/main/docs/01-visao-do-projeto.md>
+  * Link Relatório do Estado Atual dos Testes: <https://github.com/arthurazvd/comercializa/blob/main/docs/13-estado-atual-testes.md>
+  * Link Plano de Teste Geral (PTG): <https://github.com/arthurazvd/comercializa/blob/main/docs/15-plano-teste-geral.md>
+  * Link Plano de Teste das Iterações 1 e 2 (PTI): <https://github.com/arthurazvd/comercializa/blob/main/docs/16-plano-teste-iteracoes-01-02.md>
   * Link Relatório P3 (Testes de Sistema, IA, Usabilidade e Acessibilidade):
   * Link Testes de Sistema (E2E):
-  * Link SonarQube LABENS: <https://labens.dct.ufrn.br/sonarqube/>
+  * Link SonarQube LABENS: <https://labens.dct.ufrn.br/sonarqube/dashboard?id=comercializa>
 
 
 ### G6 — CapFlow
