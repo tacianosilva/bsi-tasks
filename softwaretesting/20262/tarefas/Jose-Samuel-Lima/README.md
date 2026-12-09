@@ -1,13 +1,14 @@
-# Tarefa 01 - Teste de Unidade, Integração, Cobertura e CI
+# Tarefas — José Samuel Silva Lima
 
-**Discente:** José Samuel Lima
+**Discente:** José Samuel Silva Lima
 **GitHub:** [Jose-Samuel-Lima](https://github.com/Jose-Samuel-Lima)
-**Issue:** [#452](https://github.com/tacianosilva/bsi-tasks/issues/452)
+**Grupo:** G4 — SpendSmart
 
-## Atividade
+## Atividades
 
-* [Tarefa 01 - Teste de Unidade, Integração, Cobertura e CI](./tarefa01.md)
+- [Tarefa 01 - Teste de Unidade, Integração, Cobertura e CI](./tarefa01.md)
+- [Tarefa 02 - Implementação do User Story da Iteração 1 e Atuação como QA](./tarefa02.md)
 
 ## Projeto
 
-* [SpendSmart](https://github.com/MViniciusCoffe/SpendSmart)
+- [SpendSmart](https://github.com/MViniciusCoffe/SpendSmart)

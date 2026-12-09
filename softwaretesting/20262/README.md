@@ -60,8 +60,8 @@ Neste diretório temos as orientações, links de enunciados e registros de entr
   * Link Repositório do Projeto: <https://github.com/HelenaMariano2025/projetoPNLD>
 
 * `Jose-Samuel-Lima` (José Samuel Silva Lima — G4):
-  * Link Tarefa 1 (issue):
-  * Link Tarefa 2 (issue):
+  * Link Tarefa 1 (issue): https://github.com/tacianosilva/bsi-tasks/issues/452
+  * Link Tarefa 2 (issue): https://github.com/tacianosilva/bsi-tasks/issues/479
   * Link Tarefa 3 (issue):
   * Link Repositório do Projeto (Backend): <https://github.com/MViniciusCoffe/SpendSmart-Backend>
   * Link Repositório do Projeto (Frontend): <https://github.com/MViniciusCoffe/SpendSmart-Frontend>
