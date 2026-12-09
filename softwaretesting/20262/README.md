@@ -68,7 +68,7 @@ Neste diretório temos as orientações, links de enunciados e registros de entr
 
 * `JosephDouglas7` (Joseph Douglas Moura Batista — G2):
   * Link Tarefa 1 (issue):
-  * Link Tarefa 2 (issue):
+  * Link Tarefa 2 (issue): https://github.com/tacianosilva/bsi-tasks/issues/463
   * Link Tarefa 3 (issue):
   * Link Repositório do Projeto: <https://github.com/JosephDouglas7/Projeto-da-disciplina-teste-de-software>
 
