@@ -25,6 +25,10 @@ O acesso direto por meio de um driver, como o MySQL Connector/Python, permite es
 
 Já o ORM, como o SQLAlchemy, oferece uma camada de abstração que permite representar as tabelas do banco de dados por meio de classes Python. Dessa forma, operações de inserção, consulta e relacionamento entre registros podem ser realizadas utilizando objetos e métodos da biblioteca, que gera as instruções SQL correspondentes.
 
+---
+
+
+
 ### Padrão Arquitetural: Data Mapper
 
 O SQLAlchemy, utilizado nesta atividade, adota principalmente o padrão arquitetural *Data Mapper* por meio de seu sistema ORM.
