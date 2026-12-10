@@ -266,3 +266,18 @@ Com a realização da atividade, foi possível perceber que as duas abordagens a
 O acesso direto proporciona maior controle sobre as instruções SQL, sendo uma alternativa interessante quando é necessário definir precisamente as consultas executadas. Por outro lado, o ORM oferece maior abstração e produtividade, principalmente em aplicações que possuem diversas entidades e relacionamentos.
 
 Na prática, o SQLAlchemy facilitou a manipulação dos registros por meio de objetos Python, enquanto o MySQL Connector/Python proporcionou uma compreensão mais direta das operações SQL executadas no banco de dados. Dessa forma, a escolha entre as abordagens depende das necessidades da aplicação e do nível de controle desejado pelo desenvolvedor.
+
+---
+
+### 5. Prevenção do Problema N+1
+
+O problema N+1 ocorre quando uma consulta inicial recupera vários registros e, posteriormente, o sistema executa uma nova consulta ao banco de dados para cada registro, a fim de obter informações relacionadas.
+
+Para evitar esse comportamento, foi utilizado o recurso `joinedload()` do SQLAlchemy:
+
+```python
+consulta = select(Livro).options(
+    joinedload(Livro.autor)
+)
+
+livros = session.scalars(consulta).all()
