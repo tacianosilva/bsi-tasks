@@ -218,3 +218,51 @@ for livro in livros:
 
 O código completo, incluindo a configuração da conexão, as entidades e a execução das operações, está disponível no arquivo [`com_orm.py`](https://github.com/Gleydson-HDS/dct2201-banco-de-dados/blob/main/tarefa05/com_orm.py).
 
+---
+
+## 4. Análise Comparativa
+
+A implementação das duas abordagens permitiu observar diferenças na forma de interagir com o banco de dados. Na Parte A, utilizando MySQL Connector/Python, as instruções SQL foram escritas manualmente pelo desenvolvedor. Já na Parte B, utilizando SQLAlchemy, as operações foram realizadas por meio de objetos Python, e as instruções SQL correspondentes foram geradas automaticamente pelo ORM.
+
+### 4.1. Comparação entre o SQL Manual e o SQL Gerado pelo ORM
+
+Na implementação com acesso direto, foi necessário escrever explicitamente os comandos SQL para inserir os registros nas tabelas `autores` e `livros`. Também foi necessário recuperar o identificador do autor por meio de `cursor.lastrowid`, para utilizá-lo na inserção do livro.
+
+Na consulta dos dados, foi utilizado um `INNER JOIN` para relacionar as duas tabelas:
+
+```sql
+SELECT livros.titulo, livros.ano, autores.nome
+FROM livros
+INNER JOIN autores
+    ON livros.autor_id = autores.id;
+```
+
+Na implementação com SQLAlchemy, essas operações foram realizadas por meio das classes `Autor` e `Livro`, utilizando objetos Python e a sessão do ORM. O relacionamento entre as entidades permitiu associar um livro diretamente ao objeto do autor, sem precisar recuperar e informar manualmente sua chave estrangeira.
+
+A opção `echo=True` foi utilizada na criação do mecanismo de conexão para permitir a visualização das instruções SQL geradas pelo SQLAlchemy. Durante a execução, foi possível observar comandos `INSERT` para cadastrar os registros e uma consulta `SELECT` com `LEFT OUTER JOIN` para recuperar os livros e seus respectivos autores.
+
+Embora a consulta da Parte A utilize `INNER JOIN` e a consulta gerada pelo ORM utilize `LEFT OUTER JOIN`, ambas permitem recuperar os livros e seus autores no cenário implementado. A diferença está na forma como a consulta é construída e no tipo de junção utilizado.
+
+### 4.2. Vantagens e Desvantagens Observadas
+
+**Acesso direto com MySQL Connector/Python:**
+
+- **Produtividade:** exige mais trabalho manual, pois o desenvolvedor precisa escrever as instruções SQL e controlar a execução das operações.
+- **Clareza:** permite visualizar diretamente os comandos enviados ao banco de dados, facilitando a compreensão do que está sendo executado.
+- **Curva de aprendizado:** exige conhecimento de SQL e de conceitos relacionados à conexão, execução de consultas e manipulação dos resultados.
+- **Controle sobre as consultas:** oferece maior controle sobre as instruções SQL, permitindo definir precisamente os comandos e os relacionamentos utilizados.
+
+**Mapeamento objeto-relacional com SQLAlchemy:**
+
+- **Produtividade:** facilita o desenvolvimento, pois permite realizar operações por meio de objetos Python, reduzindo a necessidade de escrever SQL manualmente.
+- **Clareza:** permite representar as entidades e seus relacionamentos diretamente por meio de classes e atributos.
+- **Curva de aprendizado:** exige compreender os conceitos do ORM, como mapeamento de entidades, relacionamentos, sessões e estratégias de carregamento.
+- **Controle sobre as consultas:** oferece abstração e praticidade, mas pode exigir configurações adicionais quando se deseja controlar detalhadamente o SQL gerado.
+
+### 4.3. Considerações Finais
+
+Com a realização da atividade, foi possível perceber que as duas abordagens atendem à necessidade de comunicação com bancos de dados relacionais, mas apresentam características diferentes.
+
+O acesso direto proporciona maior controle sobre as instruções SQL, sendo uma alternativa interessante quando é necessário definir precisamente as consultas executadas. Por outro lado, o ORM oferece maior abstração e produtividade, principalmente em aplicações que possuem diversas entidades e relacionamentos.
+
+Na prática, o SQLAlchemy facilitou a manipulação dos registros por meio de objetos Python, enquanto o MySQL Connector/Python proporcionou uma compreensão mais direta das operações SQL executadas no banco de dados. Dessa forma, a escolha entre as abordagens depende das necessidades da aplicação e do nível de controle desejado pelo desenvolvedor.
