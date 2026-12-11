@@ -56,3 +56,198 @@ O SQLAlchemy ORM segue o padrão **Data Mapper** (com **Unit of Work** e **Ident
 - O **Identity Map** garante um único objeto por chave primária na sessão. Por isso, no teste N+1, cada autor foi buscado uma única vez.
 
 Em contraste, no **Active Record** (Django ORM, Eloquent, Rails) o próprio objeto sabe se gravar (`livro.save()`). O Data Mapper desacopla mais o domínio da persistência, ao custo de um conceito a mais (a sessão).
+
+---
+
+## 3. Códigos Desenvolvidos
+
+Repositório: https://github.com/GabrielUchoa17/tarefa05-odbc-orm
+
+| Arquivo | Conteúdo |
+|---|---|
+| [`docker-compose.yml`](https://github.com/GabrielUchoa17/tarefa05-odbc-orm/blob/main/docker-compose.yml) | MariaDB 11.4 + usuário `biblioteca_app` |
+| [`db/init/01_schema.sql`](https://github.com/GabrielUchoa17/tarefa05-odbc-orm/blob/main/db/init/01_schema.sql) | Esquema `autores` 1:N `livros` |
+| [`config.py`](https://github.com/GabrielUchoa17/tarefa05-odbc-orm/blob/main/config.py) | Credenciais via `.env` |
+| [`acesso_direto.py`](https://github.com/GabrielUchoa17/tarefa05-odbc-orm/blob/main/acesso_direto.py) | Parte A |
+| [`models.py`](https://github.com/GabrielUchoa17/tarefa05-odbc-orm/blob/main/models.py) | Parte B: entidades |
+| [`com_orm.py`](https://github.com/GabrielUchoa17/tarefa05-odbc-orm/blob/main/com_orm.py) | Parte B: inserção e eager loading |
+| [`demo_n_mais_1.py`](https://github.com/GabrielUchoa17/tarefa05-odbc-orm/blob/main/demo_n_mais_1.py) | Contagem de consultas: lazy × eager |
+
+### 3.1 Parte A — Driver direto (`acesso_direto.py`)
+
+**Conexão** com o usuário da aplicação (sem `root`), credenciais vindas do `.env`:
+
+```python
+# config.py
+DB_CONFIG = {
+    "host": DB_HOST, "port": DB_PORT, "database": DB_NAME,
+    "user": DB_USER,            # biblioteca_app
+    "password": DB_PASSWORD,
+    "charset": "utf8mb4", "collation": "utf8mb4_unicode_ci",
+}
+
+# acesso_direto.py
+conn = mysql.connector.connect(**DB_CONFIG)
+```
+
+**Inserção parametrizada**, autor e livro na mesma transação:
+
+```python
+SQL_INSERIR_AUTOR = "INSERT INTO autores (nome, nacionalidade) VALUES (%s, %s)"
+SQL_INSERIR_LIVRO = "INSERT INTO livros (titulo, ano, autor_id) VALUES (%s, %s, %s)"
+
+def inserir_autor_e_livro(conn, nome, nacionalidade, titulo, ano):
+    cursor = conn.cursor()
+    try:
+        cursor.execute(SQL_INSERIR_AUTOR, (nome, nacionalidade))
+        autor_id = cursor.lastrowid          # id gerado pelo AUTO_INCREMENT
+        cursor.execute(SQL_INSERIR_LIVRO, (titulo, ano, autor_id))
+        livro_id = cursor.lastrowid
+        conn.commit()
+        return autor_id, livro_id
+    except Error:
+        conn.rollback()                      # tudo ou nada
+        raise
+    finally:
+        cursor.close()
+```
+
+**Consulta com `INNER JOIN`**:
+
+```python
+SQL_LIVROS_COM_AUTOR = """
+    SELECT l.id, l.titulo, l.ano, a.nome AS autor
+    FROM livros AS l
+    INNER JOIN autores AS a ON a.id = l.autor_id
+    ORDER BY l.id
+"""
+
+cursor = conn.cursor(dictionary=True)
+cursor.execute(SQL_LIVROS_COM_AUTOR)
+for linha in cursor.fetchall():
+    print(f"{linha['id']:>3} | {linha['titulo']:<34} | {linha['ano']:>4} | {linha['autor']}")
+```
+
+**Saída real:**
+
+```
+Conectado ao MariaDB 10.11.14-MariaDB-0ubuntu0.24.04.1 como 'biblioteca_app'
+
+Inserido: autor id=4, livro id=5
+
+Livros com autor (INNER JOIN):
+ ID | Título                             |  Ano | Autor
+----------------------------------------------------------------------
+  1 | Dom Casmurro                       | 1899 | Machado de Assis
+  2 | Memórias Póstumas de Brás Cubas    | 1881 | Machado de Assis
+  3 | A Hora da Estrela                  | 1977 | Clarice Lispector
+  4 | Ensaio sobre a Cegueira            | 1995 | José Saramago
+  5 | Vidas Secas                        | 1938 | Graciliano Ramos
+
+Busca por autor = "x' OR '1'='1" -> 0 linha(s)
+```
+
+**Proteção contra SQL Injection.** Os valores nunca são concatenados na string SQL. O driver os envia separados e os escapa. Por isso a entrada `x' OR '1'='1` foi tratada como um nome literal e retornou 0 linhas. Com concatenação (`f"... WHERE a.nome = '{nome}'"`), a mesma entrada viraria `WHERE a.nome = 'x' OR '1'='1'` e retornaria **todos** os livros.
+
+### 3.2 Parte B — ORM SQLAlchemy
+
+**Mapeamento declarativo** (`models.py`), relacionamento 1:N nos dois sentidos:
+
+```python
+class Base(DeclarativeBase):
+    pass
+
+class Autor(Base):
+    __tablename__ = "autores"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    nome: Mapped[str] = mapped_column(String(120))
+    nacionalidade: Mapped[str | None] = mapped_column(String(80))
+
+    livros: Mapped[list["Livro"]] = relationship(
+        back_populates="autor",
+        cascade="all, delete-orphan",
+        passive_deletes=True,       # respeita o ON DELETE CASCADE do banco
+    )
+
+class Livro(Base):
+    __tablename__ = "livros"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    titulo: Mapped[str] = mapped_column(String(180))
+    ano: Mapped[int]
+    autor_id: Mapped[int] = mapped_column(
+        ForeignKey("autores.id", name="fk_livros_autores", ondelete="CASCADE")
+    )
+
+    autor: Mapped[Autor] = relationship(back_populates="livros")
+```
+
+**Engine com log de SQL** (mesmo driver da Parte A):
+
+```python
+def criar_engine(echo: bool = True):
+    url = URL.create("mysql+mysqlconnector", username=config.DB_USER,
+                     password=config.DB_PASSWORD, host=config.DB_HOST,
+                     port=config.DB_PORT, database=config.DB_NAME,
+                     query={"charset": "utf8mb4", "collation": "utf8mb4_unicode_ci"})
+    return create_engine(url, echo=echo)    # echo=True -> log de todo SQL
+```
+
+**Inserção de objetos vinculados e consulta com eager loading** (`com_orm.py`):
+
+```python
+# Inserção: só objetos, sem SQL e sem tratar autor_id
+with Session(engine) as session, session.begin():
+    autor = Autor(nome="Luís da Câmara Cascudo", nacionalidade="Brasileira")
+    autor.livros.append(Livro(titulo="Dicionário do Folclore Brasileiro", ano=1954))
+    session.add(autor)
+    session.flush()          # envia os INSERTs e obtém os ids
+# COMMIT automático ao sair do bloco
+
+# Consulta: livros + autor em UMA consulta (Eager Loading)
+with Session(engine) as session:
+    stmt = (select(Livro)
+            .options(joinedload(Livro.autor, innerjoin=True))
+            .order_by(Livro.id))
+    for l in session.scalars(stmt).all():
+        print(f"{l.id:>3} | {l.titulo:<34} | {l.ano:>4} | {l.autor.nome}")
+
+# Lado "1" do relacionamento: autores + coleção de livros
+stmt = select(Autor).options(selectinload(Autor.livros)).order_by(Autor.id)
+```
+
+**Log real gerado pelo ORM (`echo=True`):**
+
+```
+INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO sqlalchemy.engine.Engine INSERT INTO autores (nome, nacionalidade) VALUES (%(nome)s, %(nacionalidade)s)
+INFO sqlalchemy.engine.Engine [generated in 0.00040s] {'nome': 'Luís da Câmara Cascudo', 'nacionalidade': 'Brasileira'}
+INFO sqlalchemy.engine.Engine INSERT INTO livros (titulo, ano, autor_id) VALUES (%(titulo)s, %(ano)s, %(autor_id)s)
+INFO sqlalchemy.engine.Engine [generated in 0.00028s] {'titulo': 'Dicionário do Folclore Brasileiro', 'ano': 1954, 'autor_id': 5}
+Inserido: autor id=5, livro id=6
+INFO sqlalchemy.engine.Engine COMMIT
+
+INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO sqlalchemy.engine.Engine SELECT livros.id, livros.titulo, livros.ano, livros.autor_id, autores_1.id AS id_1, autores_1.nome, autores_1.nacionalidade
+FROM livros INNER JOIN autores AS autores_1 ON autores_1.id = livros.autor_id ORDER BY livros.id
+INFO sqlalchemy.engine.Engine [generated in 0.00025s] {}
+
+ ID | Título                             |  Ano | Autor
+----------------------------------------------------------------------
+  1 | Dom Casmurro                       | 1899 | Machado de Assis
+  2 | Memórias Póstumas de Brás Cubas    | 1881 | Machado de Assis
+  3 | A Hora da Estrela                  | 1977 | Clarice Lispector
+  4 | Ensaio sobre a Cegueira            | 1995 | José Saramago
+  5 | Vidas Secas                        | 1938 | Graciliano Ramos
+  6 | Dicionário do Folclore Brasileiro  | 1954 | Luís da Câmara Cascudo
+INFO sqlalchemy.engine.Engine ROLLBACK
+
+INFO sqlalchemy.engine.Engine SELECT autores.id, autores.nome, autores.nacionalidade
+FROM autores ORDER BY autores.id
+INFO sqlalchemy.engine.Engine SELECT livros.autor_id, livros.id, livros.titulo, livros.ano
+FROM livros
+WHERE livros.autor_id IN (%(primary_keys_1)s, %(primary_keys_2)s, %(primary_keys_3)s, %(primary_keys_4)s, %(primary_keys_5)s)
+```
+
+*(Timestamps removidos para leitura. O `ROLLBACK` final da consulta é normal: a sessão só leu dados e encerra a transação implícita sem gravar nada.)*
