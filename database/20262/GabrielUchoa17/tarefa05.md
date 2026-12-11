@@ -251,3 +251,48 @@ WHERE livros.autor_id IN (%(primary_keys_1)s, %(primary_keys_2)s, %(primary_keys
 ```
 
 *(Timestamps removidos para leitura. O `ROLLBACK` final da consulta é normal: a sessão só leu dados e encerra a transação implícita sem gravar nada.)*
+
+---
+
+## 4. Análise Comparativa
+
+### 4.1 SQL manual (Parte A) × SQL gerado (Parte B)
+
+**Inserção**
+
+| Parte A (manual) | Parte B (gerado) |
+|---|---|
+| `INSERT INTO autores (nome, nacionalidade) VALUES (%s, %s)` | `INSERT INTO autores (nome, nacionalidade) VALUES (%(nome)s, %(nacionalidade)s)` |
+| `INSERT INTO livros (titulo, ano, autor_id) VALUES (%s, %s, %s)` | `INSERT INTO livros (titulo, ano, autor_id) VALUES (%(titulo)s, %(ano)s, %(autor_id)s)` |
+
+- Os comandos são **equivalentes**. Ambos são parametrizados.
+- O ORM usa parâmetros **nomeados** (`%(nome)s`); a Parte A usa **posicionais** (`%s`).
+- Na Parte A, o `autor_id` foi lido manualmente de `cursor.lastrowid`. No ORM, o Unit of Work inseriu o autor primeiro, leu o id gerado e preencheu `autor_id` sozinho, só porque o livro foi anexado a `autor.livros`.
+
+**Consulta**
+
+| Parte A (manual) | Parte B (gerado com `joinedload(..., innerjoin=True)`) |
+|---|---|
+| `SELECT l.id, l.titulo, l.ano, a.nome AS autor` | `SELECT livros.id, livros.titulo, livros.ano, livros.autor_id, autores_1.id AS id_1, autores_1.nome, autores_1.nacionalidade` |
+| `FROM livros AS l INNER JOIN autores AS a ON a.id = l.autor_id` | `FROM livros INNER JOIN autores AS autores_1 ON autores_1.id = livros.autor_id` |
+| `ORDER BY l.id` | `ORDER BY livros.id` |
+
+- A estrutura é a mesma: um único `SELECT` com `INNER JOIN`.
+- O ORM traz **todas as colunas** das duas entidades, pois precisa montar objetos `Livro` e `Autor` completos. A Parte A traz só as 4 colunas usadas.
+- O ORM cria apelidos próprios (`autores_1`, `id_1`) para evitar conflito de nomes.
+- Sem `innerjoin=True`, o `joinedload` gera `LEFT OUTER JOIN` por padrão. Como `autor_id` é `NOT NULL`, o `INNER JOIN` é seguro e equivale ao SQL manual.
+- O ORM também envia consultas de inicialização do dialeto na primeira conexão (`SELECT DATABASE()`, `SELECT @@sql_mode`, `SELECT @@lower_case_table_names`) e abre/fecha transações explicitamente (`BEGIN`, `COMMIT`, `ROLLBACK`).
+
+### 4.2 Prós e contras observados
+
+| Critério | Driver direto (Parte A) | ORM (Parte B) |
+|---|---|---|
+| **Produtividade** | Mais código repetitivo: SQL, cursor, `lastrowid`, conversão de linhas | Menos código; inserção vinculada em 3 linhas |
+| **Clareza** | O SQL está explícito, fácil de auditar | O código fala a língua do domínio (`livro.autor.nome`) |
+| **Curva de aprendizado** | Baixa para quem sabe SQL | Maior: sessão, estratégias de carregamento, mapeamento |
+| **Controle sobre a consulta** | Total: colunas, índices, hints | Indireto; é preciso ler o log para saber o SQL real |
+| **Segurança (SQL Injection)** | Depende de o programador sempre parametrizar | Parametrização automática |
+| **Riscos** | Erros de SQL só aparecem em tempo de execução | N+1 silencioso e consultas maiores que o necessário |
+| **Manutenção** | Mudança no esquema exige revisar strings SQL | Mudança concentrada nas classes do modelo |
+
+**Conclusão prática:** o ORM acelerou o CRUD e eliminou a gestão manual de chaves estrangeiras. Em troca, só foi possível garantir uma consulta eficiente olhando o log com `echo=True`. O driver direto continua sendo a melhor escolha para consultas analíticas complexas ou quando cada milissegundo importa. Os dois podem conviver: o SQLAlchemy permite executar SQL textual (`text()`) quando necessário.
