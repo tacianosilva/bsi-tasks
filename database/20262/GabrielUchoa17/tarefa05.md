@@ -339,3 +339,29 @@ Observações:
 3. A estratégia é declarada **na consulta** (`.options(...)`), e não no modelo. Assim, cada caso de uso escolhe o que carregar.
 
 Como proteção extra, seria possível usar `raiseload("*")` ou `relationship(..., lazy="raise")`. Nesse modo, qualquer acesso lazy esquecido gera uma exceção em vez de uma consulta silenciosa.
+
+---
+
+## 6. Como Executar
+
+```bash
+git clone https://github.com/GabrielUchoa17/tarefa05-odbc-orm.git
+cd tarefa05-odbc-orm
+cp .env.example .env
+docker compose up -d                       # MariaDB + esquema + usuário biblioteca_app
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+python acesso_direto.py                    # Parte A
+python com_orm.py                          # Parte B (log SQL)
+python demo_n_mais_1.py                    # N+1: lazy x eager
+```
+
+---
+
+## Referências
+
+- PEP 249 – Python Database API Specification v2.0. https://peps.python.org/pep-0249/
+- MySQL Connector/Python Developer Guide. https://dev.mysql.com/doc/connector-python/en/
+- SQLAlchemy 2.0 – ORM Quick Start e Relationship Loading Techniques. https://docs.sqlalchemy.org/en/20/orm/queryguide/relationships.html
+- FOWLER, Martin. *Patterns of Enterprise Application Architecture*. Addison-Wesley, 2002 (Data Mapper, Active Record, Unit of Work, Identity Map).
+- ELMASRI, R.; NAVATHE, S. *Sistemas de Banco de Dados*. 7. ed. Pearson, 2018.
