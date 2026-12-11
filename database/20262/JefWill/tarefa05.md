@@ -158,3 +158,48 @@ const livrosComAutores = await livroRepo.find({
   take: 10,
 });
 ```
+
+---
+
+## 4. Análise Comparativa
+
+### 4.1. SQL Manual (Parte A) vs. SQL Gerado pelo ORM (Parte B)
+
+- **Parte A (`mysql2/promise`):** o SQL é escrito manualmente de forma direta e concisa, com placeholders `?` (*prepared statements*) garantindo proteção contra *SQL Injection*:
+  ```sql
+  SELECT l.id, l.titulo, l.ano_publicacao, l.preco, a.nome AS autor, a.pais
+  FROM livros l
+  INNER JOIN autores a ON l.autor_id = a.id
+  ORDER BY l.id DESC
+  LIMIT 10
+  ```
+- **Parte B (`TypeORM` com `logging: true`):** ao executar `livroRepo.save(...)` e `livroRepo.find({ relations: { autor: true }, order: { id: 'DESC' }, take: 10 })`, o TypeORM envolve a escrita em transação (`START TRANSACTION` / `COMMIT`), executa `INSERT INTO autores ...` e `INSERT INTO livros ...` com parâmetros posicionais e, na leitura, gera uma consulta única com aliases de coluna e `LEFT JOIN` para hidratar os objetos `Livro` e `Autor` (além da subconsulta/paginação de `take` quando necessário).
+
+> **Nota de verificação no ambiente:** a checagem de tipos TypeScript (`npm run typecheck`) foi executada com sucesso sem erros. A execução ao vivo contra o contêiner MariaDB da Tarefa 03 não pôde ser rodada nesta sessão porque o Docker Desktop/WSL não estava disponível neste host no momento da entrega.
+
+### 4.2. Prós e Contras Observados
+
+| Critério | Driver Direto (`mysql2`) | ORM (`TypeORM`) |
+|---|---|---|
+| **Produtividade** | Exige escrever SQL e mapear resultados manualmente para interfaces TS. | Alta para operações CRUD e relacionamentos, evitando *boilerplate*. |
+| **Clareza** | SQL explícito deixa claro exatamente o que é enviado ao SGBD. | Código orientado a objetos mais legível na camada de aplicação. |
+| **Curva de aprendizado** | Baixa para quem já domina SQL e DB-API/drivers. | Moderada: exige entender decoradores, ciclo de vida do `DataSource` e carregamento de relações. |
+| **Controle sobre a consulta** | Total: escolha exata de `INNER JOIN`, colunas projetadas e índices. | Menor por padrão; `logging: true` é essencial para auditar o SQL gerado e ajustar quando necessário. |
+
+---
+
+## 5. Prevenção do Problema N+1
+
+O **problema N+1** ocorre quando uma consulta inicial busca `N` registros (ex.: `1` `SELECT` para listar `10` livros) e, em seguida, o código acessa o relacionamento `livro.autor` dentro de um laço, disparando `N` consultas adicionais (`SELECT * FROM autores WHERE id = ?`), totalizando `N + 1` idas ao banco.
+
+No script [`com_orm.ts`](https://github.com/JefWill/dct2201-banco-de-dados/blob/main/tarefa05/src/com_orm.ts), esse problema foi evitado utilizando **carregamento antecipado (*Eager Loading*)** explícito na consulta:
+
+```ts
+const livrosComAutores = await livroRepo.find({
+  relations: { autor: true },
+  order: { id: 'DESC' },
+  take: 10,
+});
+```
+
+Ao informar `relations: { autor: true }`, o TypeORM inclui a junção (`JOIN`) com a tabela `autores` na própria consulta de busca dos livros, hidratando `livro.autor` em memória antes mesmo do `for (const livro of livrosComAutores)` ser executado. Assim, toda a listagem com os dados do autor é resolvida sem disparar consultas extras em loop.
