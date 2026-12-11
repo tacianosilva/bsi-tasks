@@ -173,11 +173,47 @@ const livrosComAutores = await livroRepo.find({
   ORDER BY l.id DESC
   LIMIT 10
   ```
-- **Parte B (`TypeORM` com `logging: true`):** ao executar `livroRepo.save(...)` e `livroRepo.find({ relations: { autor: true }, order: { id: 'DESC' }, take: 10 })`, o TypeORM envolve a escrita em transação (`START TRANSACTION` / `COMMIT`), executa `INSERT INTO autores ...` e `INSERT INTO livros ...` com parâmetros posicionais e, na leitura, gera uma consulta única com aliases de coluna e `LEFT JOIN` para hidratar os objetos `Livro` e `Autor` (além da subconsulta/paginação de `take` quando necessário).
+- **Parte B (`TypeORM` com `logging: true`):** ao executar `livroRepo.save(...)` e `livroRepo.find({ relations: { autor: true }, order: { id: 'DESC' }, take: 10 })` contra o contêiner MariaDB 11 (`lab-mariadb`), o TypeORM registrou os seguintes comandos SQL reais no console:
+  ```sql
+  query: SELECT version()
+  query: START TRANSACTION
+  query: INSERT INTO `autores`(`id`, `nome`, `pais`, `ano_nascimento`) VALUES (DEFAULT, ?, ?, ?) RETURNING `id` -- PARAMETERS: ["Graciliano Ramos","Brasil",1892]
+  query: COMMIT
+  query: START TRANSACTION
+  query: INSERT INTO `livros`(`id`, `titulo`, `ano_publicacao`, `preco`, `autor_id`) VALUES (DEFAULT, ?, ?, ?, ?) RETURNING `id` -- PARAMETERS: ["Vidas Secas",1938,"38.50",16]
+  query: COMMIT
 
-> **Nota de verificação no ambiente:** a checagem de tipos TypeScript (`npm run typecheck`) foi executada com sucesso sem erros. A execução ao vivo contra o contêiner MariaDB da Tarefa 03 não pôde ser rodada nesta sessão porque o Docker Desktop/WSL não estava disponível neste host no momento da entrega.
+  -- Consulta com Eager Loading (relations: { autor: true } + take: 10):
+  query: SELECT DISTINCT `distinctAlias`.`Livro_id` AS `ids_Livro_id`, `distinctAlias`.`Livro_id` FROM (SELECT `Livro`.`id` AS `Livro_id`, ... FROM `livros` `Livro` LEFT JOIN `autores` `Livro__Livro_autor` ON `Livro__Livro_autor`.`id`=`Livro`.`autor_id`) `distinctAlias` ORDER BY `distinctAlias`.`Livro_id` DESC, `Livro_id` ASC LIMIT 10
+  query: SELECT `Livro`.`id` AS `Livro_id`, `Livro`.`titulo` AS `Livro_titulo`, `Livro`.`ano_publicacao` AS `Livro_ano_publicacao`, `Livro`.`preco` AS `Livro_preco`, `Livro`.`autor_id` AS `Livro_autor_id`, `Livro__Livro_autor`.`id` AS `Livro__Livro_autor_id`, `Livro__Livro_autor`.`nome` AS `Livro__Livro_autor_nome`, `Livro__Livro_autor`.`pais` AS `Livro__Livro_autor_pais`, `Livro__Livro_autor`.`ano_nascimento` AS `Livro__Livro_autor_ano_nascimento` FROM `livros` `Livro` LEFT JOIN `autores` `Livro__Livro_autor` ON `Livro__Livro_autor`.`id`=`Livro`.`autor_id` WHERE `Livro`.`id` IN (37, 36, 35, 34, 33, 32, 31, 30, 29, 28) ORDER BY `Livro`.`id` DESC
+  ```
 
-### 4.2. Prós e Contras Observados
+Observa-se que, enquanto na Parte A o `INNER JOIN` com `LIMIT 10` foi expresso em uma única instrução enxuta e direta, o TypeORM adicionou uma consulta inicial `SELECT version()` para detectar recursos do MariaDB 11 (como `INSERT ... RETURNING id`), envolveu cada `save()` em sua própria transação e, ao combinar `relations` com `take: 10`, dividiu a leitura em duas consultas (`SELECT DISTINCT` dos IDs paginados + `SELECT ... LEFT JOIN ... WHERE id IN (...)`) para garantir paginação consistente sem cortar registros quando há múltiplos relacionamentos.
+
+### 4.2. Evidências de Execução (MariaDB 11 / `lab-mariadb`)
+
+- **Parte A (`npm run parte-a`):**
+  ```text
+  === PARTE A: ACESSO DIRETO VIA DRIVER (mysql2) ===
+  Autor inserido com ID=15: Ariano Suassuna
+  Livro inserido com ID=36: Auto da Compadecida (autor_id=15)
+
+  --- Últimos 10 livros (INNER JOIN) ---
+  [36] "Auto da Compadecida" (1955) - R$ 42.00 | Autor: Ariano Suassuna (Brasil)
+  [35] "Americanah" (2013) - R$ 64.90 | Autor: Chimamanda Ngozi Adichie (Nigéria)
+  ...
+  ```
+- **Parte B (`npm run parte-b`):**
+  ```text
+  Entidades persistidas via ORM: Autor(id=16, nome="Graciliano Ramos") e Livro(id=37, titulo="Vidas Secas")
+
+  --- Últimos 10 livros carregados via ORM ---
+  [37] "Vidas Secas" (1938) - R$ 38.50 | Autor: Graciliano Ramos (Brasil)
+  [36] "Auto da Compadecida" (1955) - R$ 42.00 | Autor: Ariano Suassuna (Brasil)
+  ...
+  ```
+
+### 4.3. Prós e Contras Observados
 
 | Critério | Driver Direto (`mysql2`) | ORM (`TypeORM`) |
 |---|---|---|
