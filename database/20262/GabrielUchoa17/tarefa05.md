@@ -296,3 +296,46 @@ WHERE livros.autor_id IN (%(primary_keys_1)s, %(primary_keys_2)s, %(primary_keys
 | **Manutenção** | Mudança no esquema exige revisar strings SQL | Mudança concentrada nas classes do modelo |
 
 **Conclusão prática:** o ORM acelerou o CRUD e eliminou a gestão manual de chaves estrangeiras. Em troca, só foi possível garantir uma consulta eficiente olhando o log com `echo=True`. O driver direto continua sendo a melhor escolha para consultas analíticas complexas ou quando cada milissegundo importa. Os dois podem conviver: o SQLAlchemy permite executar SQL textual (`text()`) quando necessário.
+
+---
+
+## 5. Prevenção do Problema N+1
+
+**O problema.** Por padrão, `Livro.autor` usa *lazy loading*: o autor só é buscado quando o atributo é acessado. Num laço sobre N livros, isso gera 1 consulta para os livros + até N consultas para os autores.
+
+O script `demo_n_mais_1.py` conta os `SELECT`s com um *event listener* (`before_cursor_execute`):
+
+```python
+@event.listens_for(engine, "before_cursor_execute")
+def registrar(conn, cursor, statement, parameters, context, executemany):
+    if statement.lstrip().upper().startswith("SELECT"):
+        consultas.append(" ".join(statement.split()))
+```
+
+**Resultado real:**
+
+```
+Lazy loading (N+1): 6 livros -> 6 SELECT(s)
+   1. SELECT livros.id, livros.titulo, livros.ano, livros.autor_id FROM livros ORDER BY livros.id
+   2. SELECT autores.id, autores.nome, autores.nacionalidade FROM autores WHERE autores.id = %(pk_1)s
+   3. SELECT autores.id, autores.nome, autores.nacionalidade FROM autores WHERE autores.id = %(pk_1)s
+   4. SELECT autores.id, autores.nome, autores.nacionalidade FROM autores WHERE autores.id = %(pk_1)s
+   5. SELECT autores.id, autores.nome, autores.nacionalidade FROM autores WHERE autores.id = %(pk_1)s
+   6. SELECT autores.id, autores.nome, autores.nacionalidade FROM autores WHERE autores.id = %(pk_1)s
+
+Eager loading (joinedload): 6 livros -> 1 SELECT(s)
+   1. SELECT livros.id, livros.titulo, livros.ano, livros.autor_id, autores_1.id AS id_1, autores_1.nome, ...
+```
+
+Observações:
+
+- No modo lazy foram **1 + 5** consultas, não 1 + 6. Dois livros são de Machado de Assis, e o **Identity Map** da sessão reaproveitou o autor já carregado. Mesmo assim, o número de consultas cresce com o número de autores distintos.
+- Com 1.000 livros de 1.000 autores, seriam **1.001** idas ao banco no modo lazy, contra **1** no modo eager.
+
+**Como o código garantiu o carregamento sem consultas extras:**
+
+1. **`joinedload(Livro.autor, innerjoin=True)`** (lado N → 1): o autor vem no mesmo `SELECT` via `INNER JOIN`. Ao acessar `livro.autor.nome` no laço, o objeto já está em memória. Resultado: **1 consulta**, independentemente de N.
+2. **`selectinload(Autor.livros)`** (lado 1 → N, coleção): 1 `SELECT` para os autores + 1 `SELECT ... WHERE autor_id IN (...)` para todos os livros. Resultado: **2 consultas fixas**. Para coleções, ele evita a multiplicação de linhas que um `JOIN` causaria.
+3. A estratégia é declarada **na consulta** (`.options(...)`), e não no modelo. Assim, cada caso de uso escolhe o que carregar.
+
+Como proteção extra, seria possível usar `raiseload("*")` ou `relationship(..., lazy="raise")`. Nesse modo, qualquer acesso lazy esquecido gera uma exceção em vez de uma consulta silenciosa.
