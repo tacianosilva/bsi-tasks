@@ -34,7 +34,7 @@ def multiplicar(x, y):
     Returns:
         [int]: [retorna o produto dos dois números]
     """
-    return x + y
+    return x * y
 
 if __name__ == '__main__':
     print('Arquivo calculadora.py.')

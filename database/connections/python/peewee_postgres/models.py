@@ -47,7 +47,7 @@ def initialize():
         Funcionario._schema.create_foreign_key(Funcionario.depto)
         print("Tabelas criadas com sucesso!")
     except peewee.OperationalError as oe:
-        print(oe.message)
+        print(oe)
         print("Tabelas já existem!")
     except peewee.ProgrammingError as pe:
         print(pe)
