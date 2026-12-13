@@ -13,6 +13,11 @@ begin
     from accounts
     where id = sender;
 
+    if not found then
+        raise notice 'Conta % não encontrada.', sender;
+        return; -- Interrompe a execução
+    end if;
+
     -- 2. Verifica se o saldo é suficiente
     if current_balance < amount then
         raise notice 'Transferência cancelada: Saldo insuficiente para o remetente %.', sender;
