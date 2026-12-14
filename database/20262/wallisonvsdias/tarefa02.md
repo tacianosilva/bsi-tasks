@@ -191,3 +191,16 @@ Aplicando as regras de transformação do MER para o Modelo Relacional (convers�
 
 ---
 
+## Q5. Restrições de Integridade Referencial e Regras de Negócio
+
+As seguintes restrições devem ser garantidas no esquema projetado para preservar a consistência dos dados:
+
+1. **Vínculo de Projeto a Cliente:** Todo `PROJETO` só pode existir vinculado a um `CLIENTE` previamente cadastrado (`PROJETO.cliente_codigo` referencia `CLIENTE.codigo` e não pode ser nulo). Um cliente com projetos associados não deve ser excluído sem tratamento prévio.
+2. **Alocação Obrigatória de Funcionário em Squad:** Todo `FUNCIONARIO` deve estar alocado a exatamente uma `SQUAD` existente (`FUNCIONARIO.squad_codigo` referencia `SQUAD.codigo` e é obrigatório).
+3. **Líder Técnico Único por Squad:** Toda `SQUAD` deve possuir exatamente um líder técnico válido cadastrado na tabela `FUNCIONARIO` (`SQUAD.lider_tecnico_codigo` referencia `FUNCIONARIO.codigo`, é obrigatório e único entre as squads), cujo atributo `papel` seja `'líder técnico'` e que pertença à própria squad que lidera.
+4. **Domínio do Papel do Funcionário:** O atributo `FUNCIONARIO.papel` só pode assumir um dos cinco valores permitidos: `desenvolvedor`, `testador`, `líder técnico`, `supervisor` ou `gerente de produto`.
+5. **Vínculo de Sprint à Squad:** Toda `SPRINT` só pode ser criada associada a uma `SQUAD` existente (`SPRINT.squad_codigo` referencia `SQUAD.codigo`).
+6. **Vínculo de Tarefa a Projeto e Squad:** Uma `TAREFA` só pode existir vinculada a um `PROJETO` existente (`TAREFA.projeto_codigo`) e sob responsabilidade de uma `SQUAD` existente (`TAREFA.squad_codigo`).
+7. **Consistência Opcional entre Tarefa, Sprint e Release:** Caso uma `TAREFA` seja alocada a uma `SPRINT` (`sprint_codigo` não nulo), essa sprint deve existir e pertencer à mesma `SQUAD` responsável pela tarefa. Da mesma forma, caso uma `TAREFA` seja incluída em uma `RELEASE` (`release_codigo` não nulo), essa release deve existir e pertencer ao mesmo `PROJETO` e à mesma `SQUAD` da tarefa.
+8. **Vínculo de Release a Squad e Projeto:** Toda `RELEASE` só pode ser planejada por uma `SQUAD` existente (`RELEASE.squad_codigo`) para um `PROJETO` existente (`RELEASE.projeto_codigo`), devendo agrupar ao menos uma `TAREFA` na fase de fechamento da entrega.
+9. **Vínculo de Teste de Validação a Release e Funcionário:** Todo `TESTE_VALIDACAO` só pode existir associado a uma `RELEASE` existente (`TESTE_VALIDACAO.release_codigo`) e deve registrar um `FUNCIONARIO` existente como executor (`TESTE_VALIDACAO.funcionario_codigo`). Uma release não deve ser marcada como validada/publicada sem possuir pelo menos um teste de validação registrado com resultado aprovado.
