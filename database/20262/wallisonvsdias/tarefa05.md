@@ -206,3 +206,49 @@ if __name__ == "__main__":
 
 ---
 
+## 4. Análise Comparativa
+
+### SQL Manual (Parte A) vs. SQL Gerado pelo SQLAlchemy com `echo=True` (Parte B)
+
+1. **Na inserção (`INSERT`):**
+   - **Driver direto:** foi necessário gerenciar explicitamente a ordem das inserções, capturar `cursor.lastrowid` após inserir o autor e passá-lo manualmente como terceiro argumento do `INSERT INTO livros`.
+   - **ORM (`echo=True`):** ao executar `session.commit()`, a *Unit of Work* do SQLAlchemy emite automaticamente a sequência parametrizada em ordem topológica:
+     ```sql
+     INSERT INTO autores (nome, nacionalidade) VALUES (%s, %s)
+     -- parâmetros: ('Clarice Lispector', 'Brasileira')
+     INSERT INTO livros (titulo, ano, autor_id) VALUES (%s, %s, %s)
+     -- parâmetros: ('A Hora da Estrela', 1977, <id_gerado>)
+     COMMIT
+     ```
+     O desenvolvedor apenas vinculou `Livro(...)` dentro de `Autor.livros` na memória, sem manipular chaves estrangeiras manualmente.
+
+2. **Na consulta com junção (`SELECT`):**
+   - **Driver direto:** escreveu-se uma projeção enxuta apenas das três colunas necessárias:
+     ```sql
+     SELECT l.titulo, l.ano, a.nome AS autor
+     FROM livros l
+     INNER JOIN autores a ON l.autor_id = a.id
+     ORDER BY l.ano
+     ```
+   - **ORM (`echo=True` com `joinedload`):** o SQLAlchemy gera aliases qualificados para hidratar todas as colunas mapeadas de ambas as entidades e utiliza `LEFT OUTER JOIN` por padrão no `joinedload`:
+     ```sql
+     SELECT livros.id, livros.titulo, livros.ano, livros.autor_id,
+            autores_1.id AS id_1, autores_1.nome, autores_1.nacionalidade
+     FROM livros
+     LEFT OUTER JOIN autores AS autores_1 ON autores_1.id = livros.autor_id
+     ORDER BY livros.ano
+     ```
+   - **Diferença observada:** o ORM traz todas as colunas das entidades mapeadas (para manter a integridade do objeto em memória) e usa aliases automáticos (`autores_1`), enquanto a query manual permite selecionar exatamente as colunas desejadas com menor tráfego de rede quando o objetivo é apenas exibição simples.
+
+### Prós e Contras Observados na Prática
+
+| Dimensão | Driver Direto (`mysql-connector-python`) | ORM (`SQLAlchemy 2.0`) |
+| :--- | :--- | :--- |
+| **Produtividade** | Menor para CRUDs e grafos de objetos: exige escrever cada `INSERT`/`SELECT` e extrair `lastrowid` manualmente. | Alta: `Session` ordena inserções, propaga FKs e hidrata objetos relacionados automaticamente. |
+| **Clareza e Manutenibilidade** | Código misturado com strings SQL literais; mudanças de coluna exigem revisão manual das queries. | Modelos tipados (`Mapped[...]`) com autocomplete na IDE e refatoração centralizada nas classes. |
+| **Segurança** | Segura **se** o dev usar sempre placeholders (`%s`); há risco de erro humano ao concatenar strings. | Segurança nativa: todas as operações de `Session` e `select()` usam *bind parameters* por padrão. |
+| **Curva de Aprendizado** | Baixa para quem já domina SQL e DB-API 2.0. | Média/Alta: exige entender sessão, estados de objetos, estratégias de carregamento (*lazy* vs *eager*) e Unit of Work. |
+| **Controle sobre a Consulta** | Total: ideal para relatórios analíticos, CTEs complexas, *bulk operations* e tuning fino. | Bom (especialmente no SQLAlchemy Core), mas consultas mal configuradas podem gerar *over-fetching* ou N+1. |
+
+---
+
