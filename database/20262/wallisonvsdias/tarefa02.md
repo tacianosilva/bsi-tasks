@@ -73,3 +73,90 @@ Embora os conceitos do MER sejam os mesmos, existem diversas notações gráfica
 
 ---
 
+## Q3. Diagrama ER Conceitual — Empresa de Desenvolvimento de Software
+
+Em conformidade com o enunciado, o diagrama abaixo está modelado em **nível conceitual** usando **Mermaid.js**, contendo entidades, atributos, identificadores (`PK`), relacionamentos e restrições de cardinalidade — **sem chaves estrangeiras** e sem redundância de dados.
+
+```mermaid
+erDiagram
+    CLIENTE {
+        int codigo PK
+        string nome
+        string email_contato
+    }
+
+    PROJETO {
+        int codigo PK
+        string nome
+        string descricao
+        date data_inicio
+        date data_fim_prevista
+        string status
+    }
+
+    SQUAD {
+        int codigo PK
+        string nome
+        string descricao
+    }
+
+    FUNCIONARIO {
+        int codigo PK
+        string nome
+        string email
+        string papel
+    }
+
+    SPRINT {
+        int codigo PK
+        string nome
+        date data_inicio
+        date data_fim
+        string objetivo
+    }
+
+    TAREFA {
+        int codigo PK
+        string descricao
+        string prioridade
+        string situacao
+        decimal estimativa_horas
+    }
+
+    RELEASE {
+        int codigo PK
+        string versao
+        date data_planejada
+        date data_publicacao
+        string status
+    }
+
+    TESTE_VALIDACAO {
+        int codigo PK
+        string descricao
+        date data_execucao
+        string resultado
+        string observacoes
+    }
+
+    CLIENTE ||--o{ PROJETO : "contrata"
+    PROJETO ||--o{ TAREFA : "possui"
+    SQUAD ||--|{ FUNCIONARIO : "formada_por"
+    FUNCIONARIO ||--o| SQUAD : "lidera_tecnicamente"
+    SQUAD ||--o{ TAREFA : "resolve"
+    SQUAD ||--o{ SPRINT : "executa"
+    SPRINT |o--o{ TAREFA : "organiza"
+    SQUAD ||--o{ RELEASE : "planeja"
+    PROJETO ||--o{ RELEASE : "recebe"
+    RELEASE |o--|{ TAREFA : "agrupa"
+    RELEASE ||--|{ TESTE_VALIDACAO : "passa_por"
+    FUNCIONARIO ||--o{ TESTE_VALIDACAO : "executa"
+```
+
+### Decisões de Modelagem (ausência de redundância)
+1. **Vínculo com o cliente sem duplicação:** `TAREFA` e `RELEASE` associam-se diretamente a `PROJETO`, e `PROJETO` associa-se a `CLIENTE`. Desse modo, sabe-se exatamente a qual cliente cada tarefa ou release pertence por transitividade, evitando repetir atributos de cliente ou criar arestas redundantes entre `CLIENTE` e `TAREFA`.
+2. **Papel e liderança técnica:** o atributo `papel` em `FUNCIONARIO` identifica sua função (`desenvolvedor`, `testador`, `líder técnico`, `supervisor` ou `gerente de produto`), enquanto o relacionamento dedicado `FUNCIONARIO ||--o| SQUAD : "lidera_tecnicamente"` garante conceitualmente que toda squad possua exatamente um líder técnico responsável.
+3. **Iterações e entregas:** `TAREFA` pode ainda estar no *backlog* (sem `SPRINT` ou sem `RELEASE` atribuída, daí o mínimo `0` no lado de `SPRINT` e `RELEASE`), mas uma `RELEASE` agrupa pelo menos uma `TAREFA` (`|{`) e passa por pelo menos um `TESTE_VALIDACAO` (`|{`), executado por um `FUNCIONARIO`.
+
+---
+
