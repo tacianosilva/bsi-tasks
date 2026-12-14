@@ -38,3 +38,171 @@ O **SQLAlchemy** adota o padrão arquitetural **Data Mapper** (combinado com os 
 
 ---
 
+## 3. Códigos Desenvolvidos
+
+Os arquivos completos, o script DDL ([`schema.sql`](https://github.com/wallisonvsdias/dct2201-banco-de-dados/blob/main/tarefa05/schema.sql)), as dependências ([`requirements.txt`](https://github.com/wallisonvsdias/dct2201-banco-de-dados/blob/main/tarefa05/requirements.txt)) e o modelo de ambiente ([`.env.example`](https://github.com/wallisonvsdias/dct2201-banco-de-dados/blob/main/tarefa05/.env.example)) estão disponíveis na pasta [`tarefa05/`](https://github.com/wallisonvsdias/dct2201-banco-de-dados/tree/main/tarefa05) do repositório pessoal.
+
+### Parte A — Acesso Direto com Driver (`acesso_direto.py`)
+Arquivo: [`tarefa05/acesso_direto.py`](https://github.com/wallisonvsdias/dct2201-banco-de-dados/blob/main/tarefa05/acesso_direto.py)
+
+```python
+import os
+import mysql.connector
+from dotenv import load_dotenv
+
+load_dotenv()
+
+
+def get_connection():
+    """Abre conexão autenticada com usuário restrito da aplicação."""
+    return mysql.connector.connect(
+        host=os.getenv("DB_HOST", "127.0.0.1"),
+        port=int(os.getenv("DB_PORT", "3306")),
+        database=os.getenv("DB_NAME", "biblioteca"),
+        user=os.getenv("DB_USER", "app_biblioteca"),
+        password=os.environ["DB_PASSWORD"],
+        autocommit=False,
+    )
+
+
+def main() -> None:
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    try:
+        # 1. Inserção parametrizada (previne SQL Injection)
+        sql_autor = "INSERT INTO autores (nome, nacionalidade) VALUES (%s, %s)"
+        cursor.execute(sql_autor, ("Conceição Evaristo", "Brasileira"))
+        autor_id = cursor.lastrowid
+
+        sql_livro = (
+            "INSERT INTO livros (titulo, ano, autor_id) VALUES (%s, %s, %s)"
+        )
+        cursor.execute(sql_livro, ("Ponciá Vicêncio", 2003, autor_id))
+        conn.commit()
+        print(f"Inseridos autor_id={autor_id} e livro 'Ponciá Vicêncio'.\n")
+
+        # 2. Consulta relacional com INNER JOIN
+        sql_consulta = """
+            SELECT l.titulo, l.ano, a.nome AS autor
+            FROM livros l
+            INNER JOIN autores a ON l.autor_id = a.id
+            ORDER BY l.ano
+        """
+        cursor.execute(sql_consulta)
+
+        print("Livros cadastrados (Driver Direto):")
+        for titulo, ano, autor in cursor.fetchall():
+            print(f"- {titulo} ({ano}) — {autor}")
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        cursor.close()
+        conn.close()
+
+
+if __name__ == "__main__":
+    main()
+```
+
+### Parte B — Modelagem Declarativa e Script ORM (`models.py` e `com_orm.py`)
+
+#### Definição das Entidades (`models.py`)
+Arquivo: [`tarefa05/models.py`](https://github.com/wallisonvsdias/dct2201-banco-de-dados/blob/main/tarefa05/models.py)
+
+```python
+from sqlalchemy import ForeignKey, Integer, String
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+
+class Base(DeclarativeBase):
+    """Classe base declarativa para os modelos ORM."""
+
+
+class Autor(Base):
+    __tablename__ = "autores"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    nome: Mapped[str] = mapped_column(String(120), nullable=False)
+    nacionalidade: Mapped[str | None] = mapped_column(String(80), nullable=True)
+
+    livros: Mapped[list["Livro"]] = relationship(
+        back_populates="autor",
+        cascade="all, delete-orphan",
+    )
+
+
+class Livro(Base):
+    __tablename__ = "livros"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    titulo: Mapped[str] = mapped_column(String(180), nullable=False)
+    ano: Mapped[int] = mapped_column(Integer, nullable=False)
+    autor_id: Mapped[int] = mapped_column(
+        ForeignKey("autores.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+
+    autor: Mapped["Autor"] = relationship(back_populates="livros")
+```
+
+#### Execução com `echo=True` e *Eager Loading* (`com_orm.py`)
+Arquivo: [`tarefa05/com_orm.py`](https://github.com/wallisonvsdias/dct2201-banco-de-dados/blob/main/tarefa05/com_orm.py)
+
+```python
+import os
+from dotenv import load_dotenv
+from sqlalchemy import URL, create_engine, select
+from sqlalchemy.orm import Session, joinedload
+
+from models import Autor, Livro
+
+load_dotenv()
+
+
+def build_engine():
+    """Cria engine SQLAlchemy com log de instruções SQL ativado (echo=True)."""
+    db_url = URL.create(
+        drivername="mysql+mysqlconnector",
+        username=os.getenv("DB_USER", "app_biblioteca"),
+        password=os.environ["DB_PASSWORD"],
+        host=os.getenv("DB_HOST", "127.0.0.1"),
+        port=int(os.getenv("DB_PORT", "3306")),
+        database=os.getenv("DB_NAME", "biblioteca"),
+    )
+    return create_engine(db_url, echo=True)
+
+
+def main() -> None:
+    engine = build_engine()
+
+    with Session(engine) as session:
+        # 1. Inserção vinculada em grafo de objetos
+        novo_autor = Autor(
+            nome="Clarice Lispector",
+            nacionalidade="Brasileira",
+            livros=[Livro(titulo="A Hora da Estrela", ano=1977)],
+        )
+        session.add(novo_autor)
+        session.commit()
+
+        # 2. Consulta com Eager Loading (joinedload) para evitar problema N+1
+        stmt = (
+            select(Livro)
+            .options(joinedload(Livro.autor))
+            .order_by(Livro.ano)
+        )
+        livros = session.scalars(stmt).all()
+
+        print("\nLivros cadastrados (ORM com Eager Loading):")
+        for livro in livros:
+            print(f"- {livro.titulo} ({livro.ano}) — {livro.autor.nome}")
+
+
+if __name__ == "__main__":
+    main()
+```
+
+---
+
