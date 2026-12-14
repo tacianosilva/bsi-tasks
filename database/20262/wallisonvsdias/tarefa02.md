@@ -160,3 +160,34 @@ erDiagram
 
 ---
 
+## Q4. Mapeamento para o Modelo Relacional
+
+Aplicando as regras de transformação do MER para o Modelo Relacional (conversão de entidades em relações, mapeamento de relacionamentos `1:N` por propagação de chave estrangeira para o lado `N`, e tratamento de `1:1` na entidade `SQUAD` que tem participação obrigatória), obtém-se o seguinte esquema relacional:
+
+### Representação Textual das Relações
+- **CLIENTE** (<u>`codigo`</u>, `nome`, `email_contato`)
+- **PROJETO** (<u>`codigo`</u>, `nome`, `descricao`, `data_inicio`, `data_fim_prevista`, `status`, *`cliente_codigo`*)
+- **SQUAD** (<u>`codigo`</u>, `nome`, `descricao`, *`lider_tecnico_codigo`*)
+- **FUNCIONARIO** (<u>`codigo`</u>, `nome`, `email`, `papel`, *`squad_codigo`*)
+- **SPRINT** (<u>`codigo`</u>, `nome`, `data_inicio`, `data_fim`, `objetivo`, *`squad_codigo`*)
+- **RELEASE** (<u>`codigo`</u>, `versao`, `data_planejada`, `data_publicacao`, `status`, *`squad_codigo`*, *`projeto_codigo`*)
+- **TAREFA** (<u>`codigo`</u>, `descricao`, `prioridade`, `situacao`, `estimativa_horas`, *`projeto_codigo`*, *`squad_codigo`*, *`sprint_codigo`*, *`release_codigo`*)
+- **TESTE_VALIDACAO** (<u>`codigo`</u>, `descricao`, `data_execucao`, `resultado`, `observacoes`, *`release_codigo`*, *`funcionario_codigo`*)
+
+### Detalhamento de Tabelas, Chaves Primárias (PK) e Chaves Estrangeiras (FK)
+
+| Relação (Tabela) | Atributos | Chave Primária (PK) | Chaves Estrangeiras (FK) e Referências |
+| :--- | :--- | :--- | :--- |
+| `CLIENTE` | `codigo`, `nome`, `email_contato` | `codigo` | — |
+| `PROJETO` | `codigo`, `nome`, `descricao`, `data_inicio`, `data_fim_prevista`, `status`, `cliente_codigo` | `codigo` | `cliente_codigo` $\rightarrow$ `CLIENTE(codigo)` |
+| `SQUAD` | `codigo`, `nome`, `descricao`, `lider_tecnico_codigo` | `codigo` | `lider_tecnico_codigo` $\rightarrow$ `FUNCIONARIO(codigo)` *(UNIQUE, NOT NULL)* |
+| `FUNCIONARIO` | `codigo`, `nome`, `email`, `papel`, `squad_codigo` | `codigo` | `squad_codigo` $\rightarrow$ `SQUAD(codigo)` *(NOT NULL)* |
+| `SPRINT` | `codigo`, `nome`, `data_inicio`, `data_fim`, `objetivo`, `squad_codigo` | `codigo` | `squad_codigo` $\rightarrow$ `SQUAD(codigo)` *(NOT NULL)* |
+| `RELEASE` | `codigo`, `versao`, `data_planejada`, `data_publicacao`, `status`, `squad_codigo`, `projeto_codigo` | `codigo` | `squad_codigo` $\rightarrow$ `SQUAD(codigo)` *(NOT NULL)*<br>`projeto_codigo` $\rightarrow$ `PROJETO(codigo)` *(NOT NULL)* |
+| `TAREFA` | `codigo`, `descricao`, `prioridade`, `situacao`, `estimativa_horas`, `projeto_codigo`, `squad_codigo`, `sprint_codigo`, `release_codigo` | `codigo` | `projeto_codigo` $\rightarrow$ `PROJETO(codigo)` *(NOT NULL)*<br>`squad_codigo` $\rightarrow$ `SQUAD(codigo)` *(NOT NULL)*<br>`sprint_codigo` $\rightarrow$ `SPRINT(codigo)` *(NULL permitido — backlog)*<br>`release_codigo` $\rightarrow$ `RELEASE(codigo)` *(NULL permitido antes de empacotar)* |
+| `TESTE_VALIDACAO` | `codigo`, `descricao`, `data_execucao`, `resultado`, `observacoes`, `release_codigo`, `funcionario_codigo` | `codigo` | `release_codigo` $\rightarrow$ `RELEASE(codigo)` *(NOT NULL)*<br>`funcionario_codigo` $\rightarrow$ `FUNCIONARIO(codigo)` *(NOT NULL)* |
+
+> **Nota técnica de implementação:** Como `SQUAD.lider_tecnico_codigo` referencia `FUNCIONARIO(codigo)` e `FUNCIONARIO.squad_codigo` referencia `SQUAD(codigo)` (dependência mútua obrigatória), a inserção inicial de uma nova squad e do seu primeiro funcionário deve ocorrer dentro de uma **transação atômica** com verificação de chave estrangeira postergada (*deferred constraint*, `DEFERRABLE INITIALLY DEFERRED` no PostgreSQL ou equivalente em transação controlada).
+
+---
+
