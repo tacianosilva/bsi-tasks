@@ -76,3 +76,57 @@ Dividir os dados em `autores` e `livros` (normalização) traz três vantagens p
 
 ---
 
+## 3. Respostas Dissertativas Conceituais
+
+### Questão a
+*Por que uma aplicação comercial nunca deve se conectar ao banco de dados utilizando o usuário `root`? O que pode ocorrer com o servidor de banco de dados caso as credenciais do usuário da aplicação sejam vazadas?*
+
+**Resposta:**  
+O usuário `root` possui controle irrestrito (*superuser*) sobre toda a instância do SGBD: pode ler, modificar e excluir qualquer banco de dados no servidor, alterar estruturas (DDL), criar/excluir usuários, conceder privilégios e encerrar processos. Se uma aplicação comercial se conectar como `root` e sofrer um vazamento de credenciais (por exposição de arquivo de configuração, logs ou *SQL Injection*), um atacante passa a ter domínio completo sobre todos os bancos hospedados naquela instância — podendo exfiltrar dados sensíveis de múltiplos sistemas, apagar bases inteiras (ou sequestrá-las mediante *ransomware*), criar contas *backdoor* e comprometer a disponibilidade do servidor.
+
+---
+
+### Questão b
+*Qual é a diferença fundamental entre privilégios DDL (Data Definition Language) e DML (Data Manipulation Language)? Por que é uma boa prática de segurança separá-los em contas de usuários distintas?*
+
+**Resposta:**  
+- **Privilégios DDL** (`CREATE`, `ALTER`, `DROP`, `INDEX`) autorizam modificações na **arquitetura e estrutura lógica** do banco de dados (esquemas, tabelas, colunas, chaves e índices).
+- **Privilégios DML** (`SELECT`, `INSERT`, `UPDATE`, `DELETE`) autorizam exclusivamente operações sobre os **registros (dados)** dentro das estruturas já definidas.
+
+Separar esses privilégios em contas distintas — usando uma conta administrativa ou de *migrations* (com DDL restrito ao momento de deploy) e uma conta de execução da aplicação (apenas com DML mínimo necessário, ou até somente `SELECT` para relatórios) — implementa a **segregação de funções** e reduz drasticamente a superfície de ataque em tempo de execução.
+
+---
+
+### Questão c
+*Por que o arquivo `.env.example` deve ser commitado no repositório de código enquanto o arquivo `.env` nunca deve ser versionado? Quais são os riscos e consequências práticas de comitar credenciais reais em um repositório público no GitHub?*
+
+**Resposta:**  
+O arquivo `.env.example` documenta o **contrato de configuração** do projeto (quais variáveis são esperadas e qual o formato de cada uma), usando valores fictícios ou genéricos para que outros desenvolvedores saibam configurar seu ambiente local. Já o `.env` armazena **segredos reais** (senhas, chaves de API, strings de conexão).
+
+Se um `.env` com credenciais reais for commitado em um repositório público no GitHub, bots automatizados que monitoram continuamente commits públicos capturam as senhas em questão de segundos. Mesmo que o arquivo seja apagado em um commit posterior, os segredos permanecem gravados no histórico do Git, exigindo **rotação imediata de todas as senhas/chaves** e limpeza do histórico, sob risco de invasão, vazamento de dados (LGPD) e comprometimento da infraestrutura.
+
+---
+
+### Questão d
+*O uso do arquivo `.env` e a inclusão no `.gitignore` eliminam por completo todos os riscos de segurança de credenciais em um ambiente de desenvolvimento e produção? Justifique sua resposta considerando que o arquivo permanece armazenado em texto puro no sistema de arquivos do servidor.*
+
+**Resposta:**  
+**Não.** O `.env` combinado ao `.gitignore` resolve o risco de vazamento via **controle de versão (Git)**, mas não elimina outros vetores de risco porque o arquivo continua salvo em **texto puro (plaintext)** no disco local ou no servidor:
+- Qualquer processo, usuário ou atacante que obtenha acesso de leitura ao sistema de arquivos do servidor (ou a backups mal protegidos, imagens Docker construídas por engano com `COPY . .`, ou listagem de variáveis via `/proc`/dumps de diagnóstico) conseguirá ler as senhas diretamente.
+- Em ambientes de produção maduros, recomenda-se aplicar permissões restritas de sistema operacional (`chmod 600`), evitar copiar `.env` para dentro de imagens Docker e utilizar cofres de segredos (*Secret Managers*, como Vault, AWS Secrets Manager ou Docker/Kubernetes Secrets) com criptografia em repouso, auditoria de acesso e rotação automática.
+
+---
+
+### Questão e
+*O que é um contêiner e quais são as principais vantagens de utilizar o Docker para provisionar ambientes de banco de dados em atividades didáticas de graduação em comparação com a instalação manual do SGBD diretamente no sistema operacional do computador do aluno?*
+
+**Resposta:**  
+Um **contêiner** é uma unidade leve e padronizada de execução que empacota uma aplicação e todas as suas dependências (bibliotecas, binários e configurações) utilizando recursos de isolamento do kernel do sistema operacional (*namespaces* e *cgroups*), compartilhando o kernel do host sem a sobrecarga de virtualizar um sistema operacional completo como numa máquina virtual tradicional.
+
+Na graduação, usar Docker para provisionar SGBDs traz vantagens claras frente à instalação manual:
+1. **Padronização e reprodutibilidade ("funciona na minha máquina"):** todos os alunos e o docente utilizam exatamente a mesma versão do SGBD (`mariadb:11`) e da ferramenta web (`cloudbeaver`), independentemente de usarem Linux, Windows ou macOS.
+2. **Isolamento e limpeza:** não suja o sistema operacional com serviços em segundo plano permanentes nem gera conflito com outras versões já instaladas (basta alterar a porta mapeada no `.env`).
+3. **Agilidade para criar, resetar e destruir:** um comando (`docker compose up -d`) sobe toda a pilha em segundos, e `docker compose down -v` permite recomeçar o laboratório do zero facilmente.
+
+---
+
