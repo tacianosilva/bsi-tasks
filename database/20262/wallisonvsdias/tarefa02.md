@@ -52,3 +52,24 @@ Representam associações semânticas significativas entre duas ou mais entidade
 
 ---
 
+## Q2. Notações para Diagramas Entidade-Relacionamento (DER)
+
+Embora os conceitos do MER sejam os mesmos, existem diversas notações gráficas consolidadas na literatura e nas ferramentas CASE. A tabela abaixo compara exemplos equivalentes para os principais conceitos:
+
+| Conceito | Notação de Peter Chen (1976) | Notação Pé de Galinha / Crow's Foot (Martin) | Notação Min-Max / Heuser / ISO | Notação UML (Diagrama de Classes conceituais) |
+| :--- | :--- | :--- | :--- | :--- |
+| **Entidade Forte** | Retângulo de borda simples (`CLIENTE`) | Retângulo dividido (nome no topo, atributos dentro) | Retângulo simples com o nome da entidade | Classe (retângulo com nome no compartimento superior) |
+| **Entidade Fraca / Subordinada** | Retângulo de borda dupla | Retângulo de cantos arredondados ou com linha identificadora contínua | Retângulo com sublinhado/indicador ou dependência via relacionamento identificador `(1,1)` | Associação de composição (losango preto preenchido na entidade forte) |
+| **Relacionamento** | Losango ligando os retângulos das entidades | Linha direta com verbo descritivo junto à aresta | Losango (ou quadrado pequeno no centro da linha) | Linha de associação com nome e seta de leitura |
+| **Cardinalidade 1:1** | `1` em ambos os lados do losango | Traço duplo (`\|\|`) ou traço simples + círculo (`\|o`) | Pares `(0,1)` ou `(1,1)` nos dois extremos | Multiplicidade `1` ou `0..1` nas extremidades |
+| **Cardinalidade 1:N** | `1` de um lado e `N` do outro | Traço (`\|`) no lado 1 e "pé de galinha" (`<`) no lado N | `(1,1)` / `(0,1)` de um lado e `(0,n)` / `(1,n)` do outro | `1` (ou `0..1`) de um lado e `*` (ou `1..*`) do outro |
+| **Cardinalidade N:M** | `N` de um lado e `M` do outro | "Pé de galinha" (`<`) em ambas as extremidades | `(0,n)` ou `(1,n)` em ambos os lados | `*` (ou `0..*` / `1..*`) em ambos os lados |
+| **Atributo Chave (Identificador)** | Elipse ligada à entidade com texto **sublinhado** | Prefixo `PK` ou ícone de chave dentro da caixa da entidade | Bolinha preenchida (`●`) ligada à entidade | Estereótipo `<<PK>>` ou anotação `{id}` |
+| **Atributo Multivalorado** | Elipse de borda dupla | Não possui símbolo gráfico nativo padrão (em geral modelado como entidade auxiliar) | Par `(min, max)` junto à bolinha do atributo, ex.: `(1,n)` | Multiplicidade no atributo, ex.: `email[1..*]: string` |
+| **Atributo Composto** | Elipse ligada a elipses menores componentes | Lista indentada dentro da caixa ou desmembrada em colunas | Árvore de atributos ligados ao atributo pai | Tipo estruturado (DataType) ou atributos agrupados |
+| **Atributo Derivado** | Elipse com borda tracejada | Prefixado com `/` ou anotação textual | Bolinha tracejada ou anotação `/` | Barra antes do nome (`/idade`) |
+
+> **Observação sobre o Mermaid.js:** o bloco `erDiagram` do Mermaid adota uma variação da notação **Crow's Foot (Pé de Galinha)** combinando cardinalidade mínima e máxima em cada ponta da aresta (`||` exatamente um, `|o` zero ou um, `|{` um ou mais, `o{` zero ou mais).
+
+---
+
