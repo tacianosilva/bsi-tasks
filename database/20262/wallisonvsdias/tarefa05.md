@@ -252,3 +252,25 @@ if __name__ == "__main__":
 
 ---
 
+## 5. Prevenção do Problema N+1
+
+### O que é o Problema N+1
+Por padrão, relacionamentos em ORMs costumam usar carregamento preguiçoso (*Lazy Loading*). Se executarmos apenas `select(Livro)` sem opções de carregamento e, em seguida, iterarmos em um laço `for livro in livros: print(livro.autor.nome)`, o ORM executará:
+- **1 consulta inicial** para buscar todos os `N` livros (`SELECT ... FROM livros`);
+- **N consultas adicionais** (uma para cada iteração do loop ao acessar `livro.autor`) do tipo `SELECT ... FROM autores WHERE autores.id = %s`.
+
+Em uma lista com 1.000 livros, isso resultaria em **1.001 viagens (*round-trips*) ao banco de dados**, degradando severamente a latência da aplicação.
+
+### Como o código em `com_orm.py` preveniu o N+1
+No script [`com_orm.py`](https://github.com/wallisonvsdias/dct2201-banco-de-dados/blob/main/tarefa05/com_orm.py), o problema N+1 foi eliminado utilizando **carregamento antecipado (*Eager Loading*)** através de `joinedload(Livro.autor)`:
+
+```python
+stmt = (
+    select(Livro)
+    .options(joinedload(Livro.autor))
+    .order_by(Livro.ano)
+)
+livros = session.scalars(stmt).all()
+```
+
+Com essa instrução, o SQLAlchemy instrui o gerador de SQL a incluir `LEFT OUTER JOIN autores AS autores_1 ON autores_1.id = livros.autor_id` na **única consulta inicial**. Assim, ao acessar `livro.autor.nome` dentro do loop `for livro in livros`, os objetos `Autor` já estão carregados e indexados no *Identity Map* da `Session` em memória, resultando em **apenas 1 consulta SQL no log (`echo=True`)** e zero consultas extras no laço. *(Para o sentido inverso `1:N`, ao listar autores e suas coleções `autor.livros`, a estratégia recomendada no SQLAlchemy seria `selectinload(Autor.livros)`, que resolve todos os filhos em apenas 2 consultas com `WHERE autor_id IN (...)`, evitando produto cartesiano no `JOIN`.)*
