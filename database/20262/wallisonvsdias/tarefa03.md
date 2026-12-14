@@ -130,3 +130,178 @@ Na graduação, usar Docker para provisionar SGBDs traz vantagens claras frente 
 
 ---
 
+## 4. Desafios Realizados
+
+### Bloco A: Docker e Infraestrutura de Ambiente
+
+#### Desafio 1 — Alteração de porta do SGBD
+1. No arquivo `.env`, alterou-se a variável de porta do host para `MARIADB_PORT=3307`.
+2. Executou-se a recriação do contêiner sem apagar o volume de dados:
+   ```bash
+   docker compose up -d
+   ```
+3. **Conexão no CloudBeaver:** Mesmo com a porta do host alterada para `3307` (usada por clientes externos ao Docker, como scripts no host ou DBeaver desktop em `127.0.0.1:3307`), a conexão do **CloudBeaver** que roda dentro da rede interna do Docker Compose **continua apontando para o host `mariadb` na porta `3306`**. Isso ocorre porque `"${MARIADB_PORT:-3306}:3306"` altera apenas o mapeamento na máquina host (`3307`), enquanto o processo `mariadbd` dentro do contêiner segue escutando internamente na porta padrão `3306`.
+
+#### Desafio 2 — Dois ambientes simultâneos
+Para executar duas instâncias paralelas sem conflito:
+- Utilizaram-se duas pastas distintas (ex.: `ambiente_a/` e `ambiente_b/`), cada uma com seu `.env` e seu `docker-compose.yml`.
+- Garantiram-se **portas distintas no host** no `.env` de cada pasta (ex.: `MARIADB_PORT=3306`, `CLOUDBEAVER_PORT=8978` no Ambiente A; `MARIADB_PORT=3308`, `CLOUDBEAVER_PORT=8979` no Ambiente B).
+- Definiram-se **`container_name` distintos** (ou omitiu-se `container_name` para o Compose prefixar automaticamente com o nome do projeto/diretório) e **volumes nomeados distintos** (`mariadb_data_a` e `mariadb_data_b`), impedindo colisão de nomes de contêineres, redes ou dados em `/var/lib/mysql`.
+
+#### Desafio 3 — Persistência do volume e alteração de senha de root
+Ao alterar `MARIADB_ROOT_PASSWORD` no `.env` após o primeiro boot e rodar `docker compose up -d`, o login com a nova senha falha enquanto a senha antiga continua válida.
+- **Por que isso ocorre:** O script de *entrypoint* oficial da imagem `mariadb:11` só inicializa o usuário `root` com a senha de `MARIADB_ROOT_PASSWORD` quando o diretório `/var/lib/mysql` (montado no volume `mariadb_data`) está **vazio** na primeira inicialização. Quando o volume já existe, o entrypoint preserva o banco de usuários `mysql.global_priv` existente.
+- **Os dois caminhos possíveis para alterar a senha:**
+  1. **Via SQL no banco em execução (preservando os dados):** autenticar com a senha antiga e executar:
+     ```sql
+     ALTER USER 'root'@'localhost' IDENTIFIED BY 'NovaSenhaForte2026!';
+     ALTER USER 'root'@'%' IDENTIFIED BY 'NovaSenhaForte2026!';
+     FLUSH PRIVILEGES;
+     ```
+     (e atualizar o `.env` para manter consistência documental).
+  2. **Destruindo e recriando o volume (ambiente limpo, apaga os dados):**
+     ```bash
+     docker compose down -v
+     docker compose up -d
+     ```
+
+#### Desafio 4 — Comportamento da validação estrita (`:?`)
+Ao remover temporariamente o `.env` (ou omitir `MARIADB_ROOT_PASSWORD`) e executar o Compose (`docker compose up -d` / `docker compose config`), o Docker Compose aborta imediatamente antes de criar qualquer contêiner exibindo a seguinte mensagem exata:
+
+```text
+error while interpolating services.mariadb.environment.MARIADB_ROOT_PASSWORD: required variable MARIADB_ROOT_PASSWORD is missing a value: defina MARIADB_ROOT_PASSWORD no arquivo .env
+```
+
+**Importância em ambientes profissionais:** O modificador `:?` implementa o princípio *fail-fast* (falhar rápido e explicitamente). Em produção ou CI/CD, é preferível interromper o deploy imediatamente quando um segredo obrigatório está ausente do que subir um serviço com senha vazia, padrão previsível ou comportamento silenciosamente inseguro.
+
+#### Desafio 5 — Inspeção de variáveis no compose
+Executando `docker compose config`, o Compose resolve o `.env` e exibe o manifesto final interpolado. Três variáveis resolvidas observadas na saída:
+1. `MARIADB_ROOT_PASSWORD` $\rightarrow$ resolvida para a senha definida no `.env` em `services.mariadb.environment.MARIADB_ROOT_PASSWORD`.
+2. `MARIADB_DATABASE` $\rightarrow$ resolvida para `labdb` em `services.mariadb.environment.MARIADB_DATABASE`.
+3. `MARIADB_PORT` $\rightarrow$ resolvida para `"3306:3306"` (ou `"3307:3306"` após o Desafio 1) em `services.mariadb.ports[0].published` (além de `CLOUDBEAVER_PORT` resolvida para `8978`).
+
+---
+
+### Bloco B: Modelagem e Consultas SQL Básicas
+
+#### Desafio 6 — Criação da tabela de empréstimos
+```sql
+USE biblioteca;
+
+CREATE TABLE IF NOT EXISTS emprestimos (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  livro_id INT NOT NULL,
+  data_emprestimo DATE NOT NULL,
+  devolvido BOOLEAN NOT NULL DEFAULT FALSE,
+  CONSTRAINT fk_emprestimos_livro
+    FOREIGN KEY (livro_id) REFERENCES livros(id)
+);
+```
+
+#### Desafio 7 — Carga da tabela empréstimos
+```sql
+INSERT INTO emprestimos (livro_id, data_emprestimo, devolvido) VALUES
+(1, '2026-10-01', FALSE),
+(14, '2026-10-05', FALSE),
+(4, '2026-09-20', TRUE);
+```
+
+#### Desafio 8 — Consulta de pendências
+```sql
+SELECT
+  l.titulo,
+  e.data_emprestimo,
+  a.nome AS autor
+FROM emprestimos e
+INNER JOIN livros l ON e.livro_id = l.id
+INNER JOIN autores a ON l.autor_id = a.id
+WHERE e.devolvido = FALSE
+ORDER BY e.data_emprestimo ASC;
+```
+
+#### Desafio 9 — Filtragem de grupos com `HAVING`
+```sql
+SELECT
+  a.nome AS autor,
+  COUNT(*) AS total_livros
+FROM autores a
+INNER JOIN livros l ON a.id = l.autor_id
+GROUP BY a.id, a.nome
+HAVING COUNT(*) > 1
+ORDER BY total_livros DESC, a.nome ASC;
+```
+
+#### Desafio 10 — Atualização proporcional (`UPDATE`)
+```sql
+UPDATE livros
+SET preco = ROUND(preco * 1.10, 2)
+WHERE titulo = 'Dom Casmurro';
+```
+**Comentário do resultado:** O preço original de `'Dom Casmurro'` (`39.90`) foi reajustado em 10% para `43.89` (`39.90 * 1.10`), afetando exatamente 1 linha (`Rows matched: 1, Changed: 1`) graças à cláusula `WHERE` restritiva. O uso de `ROUND(..., 2)` garante aderência exata às duas casas decimais da coluna `DECIMAL(10,2)`.
+
+#### Desafio 11 — Remoção condicional (`DELETE`)
+```sql
+-- 1. Cadastrar novo autor sem nenhum livro associado
+INSERT INTO autores (nome, pais, ano_nascimento)
+VALUES ('Autor Temporário Teste', 'Brasil', 1980);
+
+-- 2. Remover o autor recém-cadastrado (sem dependentes em livros)
+DELETE FROM autores
+WHERE nome = 'Autor Temporário Teste';
+```
+**Explicação:** A remoção foi aceita sem erro de integridade referencial porque não existia nenhum registro na tabela filha `livros` cujo campo `autor_id` apontasse para o `id` desse autor. A restrição `FOREIGN KEY` impede apenas a exclusão de registros pais que ainda possuem filhos dependentes (quando a regra padrão `ON DELETE RESTRICT` está ativa).
+
+---
+
+### Bloco C: Administração e Privilégios Avançados
+
+#### Desafio 12 — Criação de usuário restrito para relatórios
+Executado como `root`:
+```sql
+CREATE USER 'relatorios'@'%' IDENTIFIED BY 'Relatorios2026!';
+GRANT SELECT ON biblioteca.livros TO 'relatorios'@'%';
+FLUSH PRIVILEGES;
+```
+
+#### Desafio 13 — Teste de restrição de visibilidade
+Conectado como `'relatorios'@'%'`, ao executar:
+```sql
+SELECT * FROM biblioteca.autores;
+```
+O MariaDB bloqueia a consulta com a mensagem:
+```text
+SQL Error [1142] [42000]: SELECT command denied to user 'relatorios'@'...' for table 'autores'
+```
+**Motivo do bloqueio:** Os privilégios no MariaDB podem ser concedidos com granularidade de tabela (`biblioteca.livros`). Como `relatorios` recebeu `SELECT` exclusivamente sobre `biblioteca.livros`, qualquer tentativa de leitura em outra tabela do mesmo banco (`autores` ou `emprestimos`) falha na checagem de autorização do SGBD.
+
+#### Desafio 14 — Concessão e revogação dinâmica de privilégios
+1. **Concessão como `root`:**
+   ```sql
+   GRANT INSERT ON biblioteca.livros TO 'relatorios'@'%';
+   FLUSH PRIVILEGES;
+   ```
+2. **Inserção de teste bem-sucedida conectado como `relatorios`:**
+   ```sql
+   INSERT INTO biblioteca.livros (titulo, ano_publicacao, preco, autor_id)
+   VALUES ('Livro Teste Relatórios', 2026, 25.00, 1);
+   ```
+3. **Revogação como `root`:**
+   ```sql
+   REVOKE INSERT ON biblioteca.livros FROM 'relatorios'@'%';
+   FLUSH PRIVILEGES;
+   ```
+4. **Resultado ao tentar inserir novamente como `relatorios`:** Após a revogação (e reconexão/atualização de sessão no cliente), o SGBD volta a bloquear novas instruções `INSERT` com o erro `SQL Error [1142] [42000]: INSERT command denied to user 'relatorios'@'...' for table 'livros'`, demonstrando que os privilégios são dinâmicos e aplicáveis em tempo real sem recriar a conta.
+
+#### Desafio 15 — Script idempotente de automação (`setup.sql`)
+Foi desenvolvido o script completo e idempotente [`tarefa03/setup.sql`](https://github.com/wallisonvsdias/dct2201-banco-de-dados/blob/main/tarefa03/setup.sql) no repositório pessoal, capaz de recriar do zero o banco `biblioteca`, as tabelas `autores`, `livros` e `emprestimos`, os usuários `app_biblioteca`, `consulta` e `relatorios` com seus privilégios mínimos, além de inserir todos os 14 autores, 31 livros e 3 empréstimos iniciais:
+
+```sql
+DROP DATABASE IF EXISTS biblioteca;
+CREATE DATABASE biblioteca CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+USE biblioteca;
+
+-- Criação das tabelas autores, livros e emprestimos (com PRIMARY KEY e FOREIGN KEY)
+-- Recriação dos usuários ('app_biblioteca'@'%', 'consulta'@'%', 'relatorios'@'%')
+-- Carga completa de 14 autores, 31 livros e 3 empréstimos
+```
+*(O código integral encontra-se versionado em [`tarefa03/setup.sql`](https://github.com/wallisonvsdias/dct2201-banco-de-dados/blob/main/tarefa03/setup.sql).)*
