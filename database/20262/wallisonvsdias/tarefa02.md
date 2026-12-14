@@ -26,3 +26,29 @@ Ocorrem durante um `merge`, `rebase` ou `cherry-pick` quando duas branches modif
 
 ---
 
+## Q1. Os Três Elementos Básicos de um Modelo Entidade-Relacionamento (MER)
+
+O Modelo Entidade-Relacionamento (MER), proposto por Peter Chen, descreve a estrutura conceitual de um banco de dados independentemente de implementação em um SGBD específico, apoiando-se em três elementos fundamentais:
+
+### 1. Entidades
+Representam objetos, pessoas, lugares, eventos ou conceitos do mundo real (minimundo) com existência própria e relevância para o sistema, sobre os quais se deseja armazenar dados.
+- **Conjunto de entidades (tipo entidade):** agrupamento de entidades que compartilham a mesma estrutura de propriedades (ex.: `CLIENTE`, `FUNCIONARIO`, `TAREFA`).
+- **Entidade forte (regular):** possui existência independente e um atributo (ou conjunto de atributos) identificador próprio capaz de distinguir unicamente cada instância.
+- **Entidade fraca (subordinada):** não possui chave própria suficiente para identificação global e depende existencialmente de uma entidade proprietária (ex.: `PARCELA` identificada pelo número sequencial dentro de um `EMPRESTIMO`).
+
+### 2. Atributos
+São as propriedades ou características que descrevem cada entidade ou relacionamento. Classificam-se em:
+- **Simples (atômico) vs. Composto:** simples não se subdivide (ex.: `cpf`, `estimativa_horas`); composto pode ser decomposto em subpartes com significado próprio (ex.: `endereco` dividido em `rua`, `numero`, `bairro` e `cep`).
+- **Monovalorado vs. Multivalorado:** monovalorado aceita um único valor por instância (ex.: `nome`); multivalorado aceita zero, um ou vários valores simultâneos para a mesma instância (ex.: `telefones` ou `emails` de um cliente).
+- **Armazenado vs. Derivado:** armazenado é gravado diretamente (ex.: `data_nascimento`); derivado é calculado a partir de outro dado (ex.: `idade` obtida da `data_nascimento`).
+- **Identificador (chave):** atributo ou combinação mínima de atributos que identifica unicamente cada instância de uma entidade (ex.: `codigo` de um funcionário).
+
+### 3. Relacionamentos
+Representam associações semânticas significativas entre duas ou mais entidades (ou entre instâncias da mesma entidade, no caso de autorrelacionamento). Possuem propriedades estruturais importantes:
+- **Grau:** número de entidades participantes — binário (grau 2, o mais comum), unário/recursivo (grau 1) ou ternário (grau 3).
+- **Cardinalidade máxima (razão de cardinalidade):** define quantas instâncias de uma entidade podem se associar a uma instância da outra (`1:1`, `1:N` ou `N:M`).
+- **Participação (cardinalidade mínima):** indica se a participação no relacionamento é **obrigatória/total** (mínimo `1`) ou **opcional/parcial** (mínimo `0`).
+- **Atributos do relacionamento:** propriedades que pertencem à associação em si, e não isoladamente a uma das entidades envolvidas (ex.: `data_alocacao` em um relacionamento `N:M` entre funcionário e projeto).
+
+---
+
