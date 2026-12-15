@@ -36,7 +36,21 @@ Os principais problemas de usar Sistemas de Arquivos para armazenar dados são:
 
 ## Q3. Propriedades ACID
 
+Uma transação é um conjunto de operações que precisa acontecer como um bloco só. Por exemplo, uma transferência bancária tem duas operações: tirar o dinheiro de uma conta e colocar na outra. As propriedades ACID são garantias que o SGBD dá para que essas transações sejam feitas de forma segura.
+
+Nos exemplos abaixo, vou usar uma transferência de R$ 100 da conta A (com R$ 500) para a conta B (com R$ 200).
+
+- Atomicidade, a transação acontece por completo ou não acontece. Por exemplo, se o sistema tirar R$ 100 da conta A e der erro antes de colocar na conta B, o SGBD desfaz tudo e a conta A volta a ter R$ 500. Sem essa garantia, a conta A ficaria com R$ 400, a conta B continuaria com R$ 200 e os R$ 100 simplesmente sumiriam.
+
+- Consistência, a transação precisa respeitar as regras do banco de dados, saindo de um estado válido e indo para outro estado válido. Por exemplo, antes da transferência as duas contas somam R$ 700, e depois continuam somando R$ 700. E se alguém tentar transferir R$ 600 da conta A, o SGBD não deixa, já que o saldo ficaria negativo. Sem essa garantia, o banco poderia aceitar a operação e deixar a conta A com -R$ 100, quebrando as regras do sistema.
+
+- Isolamento, quando várias transações acontecem ao mesmo tempo, uma não atrapalha a outra. Por exemplo, enquanto a transferência acontece, o dono da conta A saca R$ 50 no caixa eletrônico. O SGBD faz uma operação esperar a outra terminar, e a conta A fica com os R$ 350 corretos. Sem essa garantia, as duas operações poderiam ler o saldo de R$ 500 ao mesmo tempo, a transferência gravaria R$ 400 e o saque gravaria R$ 450. Uma alteração apagaria a outra e a conta A terminaria com R$ 450 em vez de R$ 350.
+
+- Durabilidade, depois que a transação é confirmada, ela fica salva de vez, mesmo se faltar energia ou o servidor reiniciar. Por exemplo, o app mostra "Transferência realizada" e logo depois o servidor cai. Quando ele volta, a conta A continua com R$ 400 e a B com R$ 300, já que o SGBD já tinha gravado a operação no disco. Sem essa garantia, o cliente teria o comprovante, mas depois que o servidor reiniciasse a transferência teria sumido.
+
 ## Q4. Cenários ACID
+
+
 
 ## Q5. Recuperação, integridade, redundância e inconsistência
 
