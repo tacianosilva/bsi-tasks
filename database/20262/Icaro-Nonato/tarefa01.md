@@ -60,7 +60,13 @@ d - Consistência, porque a transferência quebraria a regra do limite de saldo,
 
 ## Q5. Recuperação, integridade, redundância e inconsistência
 
+- Recuperação, é a capacidade de voltar o banco de dados para um estado correto depois de uma falha, como uma queda de energia. O SGBD faz isso usando um log de transações, que registra tudo o que foi feito, e backups. Assim ele consegue desfazer transações que ficaram pela metade e refazer as que já tinham sido confirmadas.
 
+- Integridade, é garantir que os dados sejam corretos e sigam as regras definidas. O SGBD gerencia isso com restrições, por exemplo: não deixar dois alunos com a mesma matrícula, não aceitar uma nota sem um aluno relacionado e não aceitar um campo obrigatório vazio.
+
+- Redundância, é quando a mesma informação fica repetida em vários lugares. O SGBD controla isso guardando os dados em um lugar só e usando relacionamentos. Por exemplo, em vez de repetir o endereço do cliente em cada pedido, o pedido só aponta para o cliente.
+
+- Inconsistência, é quando a mesma informação aparece com valores diferentes, geralmente por causa da redundância. O SGBD evita isso controlando a redundância, aplicando as regras de integridade e usando as propriedades ACID, para que nenhuma alteração fique pela metade ou se misture com outra.
 
 ## Q6. Mini-projeto conceitual
 
