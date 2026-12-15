@@ -27,7 +27,12 @@ O SGBD é um software que cria, mantém e controla o acesso ao banco de dados. E
 
 ## Q2. Problemas de usar Sistemas de Arquivos
 
+Os principais problemas de usar Sistemas de Arquivos para armazenar dados são:
 
+- Redundância de dados, quando uma mesma informação fica repetida em vários arquivos. 
+- Inconsistência, com a redundância, se um arquivo for atualizado e o outro não, eles passam a ter valores diferentes para a mesma informação. Deixando mais confuso. 
+- Problemas de atomicidade, já que se o sistema falhar no meio de uma operação, como uma transferência bancária, parte da operação pode ser gravada e a outra não, deixando os dados em um estado errado.
+- Problemas de acesso simultâneo, quando duas pessoas alteram o mesmo arquivo ao mesmo tempo, uma alteração pode apagar a outra, gerando dados incorretos.
 
 ## Q3. Propriedades ACID
 
