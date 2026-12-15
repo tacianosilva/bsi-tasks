@@ -16,6 +16,28 @@ Os três elementos básicos de um Modelo Entidade-Relacionamento são:
 
 ## Q2. Notações de Diagramas ER
 
+Existem várias notações para desenhar Diagramas ER. Todas representam os mesmos conceitos (entidade, atributo, relacionamento, cardinalidade), mas cada uma desenha de um jeito diferente. Algumas das principais são:
+
+- Notação de Chen, é a notação original, criada por Peter Chen em 1976. Usa retângulos para entidades, elipses para atributos e losangos para relacionamentos, com a cardinalidade escrita como 1, N ou M.
+- Notação Pé de Galinha (Crow's Foot), muito usada em ferramentas de modelagem. Os atributos ficam listados dentro do retângulo da entidade, e a cardinalidade é desenhada com símbolos na ponta da linha.
+- Notação UML, vem do diagrama de classes da UML. As entidades parecem classes, e a cardinalidade (chamada de multiplicidade) é escrita como 1, 0..1, 0..* ou 1..*.
+- Notação Min-Max, usada por autores como Elmasri e Navathe e por Heuser. Mostra o mínimo e o máximo de participação em pares, como (0,N) ou (1,1).
+- Outras notações, como IDEF1X e Barker, também são usadas em ferramentas e empresas.
+
+Exemplos de notações diferentes para o mesmo conceito:
+
+| Conceito | Chen | Pé de Galinha | UML | Min-Max |
+|---|---|---|---|---|
+| Entidade | Retângulo | Retângulo com os atributos dentro | Retângulo (como uma classe) | Retângulo |
+| Atributo | Elipse ligada à entidade | Listado dentro do retângulo | Listado dentro do retângulo | Elipse ou lista |
+| Identificador | Atributo sublinhado | Marcado como PK | Marcado com {id} | Atributo sublinhado |
+| Relacionamento | Losango | Linha com um verbo | Linha com um nome | Losango |
+| Cardinalidade "um" | 1 | Dois tracinhos (\|\|) | 1 | (1,1) |
+| Cardinalidade "zero ou muitos" | N | Bolinha + pé de galinha (o<) | 0..* | (0,N) |
+| Entidade fraca (subordinada) | Retângulo duplo, com relacionamento em losango duplo | Relacionamento identificador com linha contínua (o não identificador é tracejado) | Composição (losango preenchido na ponta) | Retângulo duplo |
+
+Por exemplo, a regra "um cliente possui vários projetos" é desenhada em Chen com um losango e as letras 1 e N, no Pé de Galinha com tracinhos de um lado e um "pé" do outro, e na UML escrevendo 1 e 0..*.
+
 ## Q3. Diagrama ER
 
 ## Q4. Mapeamento para o Modelo Relacional
