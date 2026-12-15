@@ -50,9 +50,17 @@ Nos exemplos abaixo, vou usar uma transferência de R$ 100 da conta A (com R$ 50
 
 ## Q4. Cenários ACID
 
+a - Atomicidade, já que a transferência foi feita pela metade: o valor saiu de uma conta e não chegou na outra. Se a atomicidade fosse garantida, o SGBD desfaria o débito.
 
+b - Isolamento, porque as duas operações acontecem ao mesmo tempo no mesmo saldo e uma atrapalha a outra, deixando o saldo final errado.
+
+c - Durabilidade, já que a operação foi confirmada, mas não ficou salva depois que o servidor reiniciou.
+
+d - Consistência, porque a transferência quebraria a regra do limite de saldo, então o SGBD rejeitou e o banco continuou em um estado válido.
 
 ## Q5. Recuperação, integridade, redundância e inconsistência
+
+
 
 ## Q6. Mini-projeto conceitual
 
