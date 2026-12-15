@@ -119,3 +119,9 @@ d - Consistência, porque a transferência quebraria a regra do limite de saldo,
 - Um cliente não pode ser excluído enquanto tiver projetos em andamento.
 
 ## Git e GitHub: branches, pull request, merge, rebase e conflitos
+
+- Branch, é uma linha de desenvolvimento separada, que permite trabalhar sem mexer na main. Nesta tarefa usei a branch tarefa01/Icaro-Nonato.
+- Pull Request, é um pedido para juntar as alterações de uma branch em outra, permitindo revisão antes de aceitar.
+- Merge, junta duas branches, normalmente criando um commit de junção.
+- Rebase, também junta alterações, mas move os meus commits para depois dos mais recentes da outra branch, deixando o histórico em linha reta.
+- Conflitos, acontecem quando duas branches alteram a mesma parte de um arquivo e a pessoa precisa escolher manualmente o que fica.
