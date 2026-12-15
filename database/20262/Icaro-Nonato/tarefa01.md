@@ -70,4 +70,52 @@ d - Consistência, porque a transferência quebraria a regra do limite de saldo,
 
 ## Q6. Mini-projeto conceitual
 
+### a) Entidades
+
+- Cliente, a empresa que contrata os serviços de desenvolvimento.
+- Projeto, o software que está sendo desenvolvido para um cliente.
+- Squad, a equipe responsável por desenvolver os projetos.
+- Membro, a pessoa que faz parte de uma squad (desenvolvedor, testador, líder técnico, supervisor ou gerente de produto).
+- Tarefa, uma atividade (issue) que precisa ser resolvida dentro de um projeto.
+- Sprint, uma iteração com data de início e fim, na qual a squad trabalha em um conjunto de tarefas.
+- Release, uma versão do software que é entregue ao cliente.
+
+### b) Atributos
+
+- Cliente: id, nome, CNPJ, e-mail, telefone.
+- Projeto: id, nome, descrição, data de início, data prevista de entrega, status (em andamento, pausado, concluído).
+- Squad: id, nome, data de criação.
+- Membro: id, nome, e-mail, papel (desenvolvedor, testador, líder técnico, supervisor ou gerente de produto), data de entrada.
+- Tarefa: id, título, descrição, prioridade (baixa, média, alta), status (a fazer, em andamento, em teste, concluída), data de criação, data de conclusão.
+- Sprint: id, número, objetivo, data de início, data de fim.
+- Release: id, versão (ex.: 1.0, 1.1), descrição, data prevista, data de lançamento.
+
+### c) Relacionamentos
+
+- Cliente e Projeto (1:N), um cliente pode ter vários projetos, mas cada projeto pertence a apenas um cliente.
+- Squad e Projeto (1:N), uma squad pode desenvolver vários projetos, mas cada projeto é desenvolvido por apenas uma squad.
+- Squad e Membro (1:N), uma squad tem vários membros, mas cada membro faz parte de apenas uma squad.
+- Projeto e Tarefa (1:N), um projeto tem várias tarefas, mas cada tarefa pertence a apenas um projeto.
+- Projeto e Sprint (1:N), um projeto tem várias sprints, mas cada sprint pertence a apenas um projeto.
+- Projeto e Release (1:N), um projeto tem várias releases, mas cada release pertence a apenas um projeto.
+- Sprint e Tarefa (1:N), uma sprint tem várias tarefas, e cada tarefa entra em no máximo uma sprint. Uma tarefa pode ainda não estar em nenhuma sprint, ficando no backlog (lista de tarefas pendentes).
+- Membro e Tarefa (1:N), um membro pode ser responsável por várias tarefas, e cada tarefa tem no máximo um responsável.
+- Release e Tarefa (1:N), uma release entrega várias tarefas, e cada tarefa entra em no máximo uma release.
+
+### d) Regras de integridade
+
+- Cada entidade tem um id único, que não pode se repetir.
+- Não podem existir dois clientes com o mesmo CNPJ, nem dois membros com o mesmo e-mail.
+- Todo projeto precisa estar vinculado a um cliente e a uma squad.
+- Toda tarefa precisa estar vinculada a um projeto.
+- Toda squad tem apenas um líder técnico.
+- O papel de um membro só pode ser desenvolvedor, testador, líder técnico, supervisor ou gerente de produto.
+- O responsável por uma tarefa precisa ser membro da squad que desenvolve o projeto dessa tarefa.
+- Uma tarefa só pode entrar em uma sprint ou release do mesmo projeto ao qual ela pertence.
+- A data de fim de uma sprint precisa ser depois da data de início, e duas sprints do mesmo projeto não podem acontecer ao mesmo tempo.
+- Uma tarefa só pode ter status "concluída" se tiver data de conclusão.
+- Não podem existir duas releases com a mesma versão no mesmo projeto.
+- Uma release só pode ser lançada se todas as tarefas dela estiverem concluídas.
+- Um cliente não pode ser excluído enquanto tiver projetos em andamento.
+
 ## Git e GitHub: branches, pull request, merge, rebase e conflitos
