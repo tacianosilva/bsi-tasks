@@ -110,6 +110,47 @@ Decisões do modelo:
 
 ## Q4. Mapeamento para o Modelo Relacional
 
+Para fazer o mapeamento, cada entidade do diagrama virou uma relação (tabela), e o identificador virou a chave primária. Nos relacionamentos 1:N, a chave estrangeira foi colocada no lado N. Quando o relacionamento é opcional, a chave estrangeira pode ficar vazia (nula).
+
+Legenda: **PK** = chave primária, **FK** = chave estrangeira.
+
+- CLIENTE (codigo, nome, email)
+  - PK: codigo
+
+- PROJETO (codigo, nome, data_inicio, codigo_cliente)
+  - PK: codigo
+  - FK: codigo_cliente → CLIENTE(codigo)
+
+- SQUAD (codigo, nome)
+  - PK: codigo
+
+- FUNCIONARIO (codigo, nome, email, papel, codigo_squad)
+  - PK: codigo
+  - FK: codigo_squad → SQUAD(codigo)
+
+- SPRINT (codigo, numero, data_inicio, data_fim, codigo_squad)
+  - PK: codigo
+  - FK: codigo_squad → SQUAD(codigo)
+
+- RELEASE (codigo, versao, data_prevista, codigo_projeto, codigo_squad)
+  - PK: codigo
+  - FK: codigo_projeto → PROJETO(codigo)
+  - FK: codigo_squad → SQUAD(codigo)
+
+- TAREFA (codigo, descricao, prioridade, situacao, estimativa_horas, codigo_projeto, codigo_squad, codigo_sprint, codigo_release)
+  - PK: codigo
+  - FK: codigo_projeto → PROJETO(codigo)
+  - FK: codigo_squad → SQUAD(codigo)
+  - FK: codigo_sprint → SPRINT(codigo), pode ser nula, já que a tarefa pode estar no backlog
+  - FK: codigo_release → RELEASE(codigo), pode ser nula, já que a tarefa pode ainda não estar em nenhuma release
+
+- TESTE_VALIDACAO (codigo, descricao, data_execucao, resultado, codigo_release, codigo_funcionario)
+  - PK: codigo
+  - FK: codigo_release → RELEASE(codigo)
+  - FK: codigo_funcionario → FUNCIONARIO(codigo)
+
 ## Q5. Restrições de integridade referencial
+
+
 
 ## Git e GitHub: branches, pull request, merge, rebase e conflitos
