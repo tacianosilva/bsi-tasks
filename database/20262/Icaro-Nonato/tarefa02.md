@@ -151,6 +151,30 @@ Legenda: **PK** = chave primária, **FK** = chave estrangeira.
 
 ## Q5. Restrições de integridade referencial
 
+As restrições de integridade referencial garantem que toda chave estrangeira aponte para um registro que realmente existe no banco de dados. Por exemplo, se um projeto guarda o código de um cliente, esse cliente precisa estar cadastrado. Isso evita que uma tabela guarde o código de algo que não existe ou que foi apagado. No esquema projetado, as restrições são:
 
+Ao cadastrar ou alterar:
+
+- Um projeto só pode ser cadastrado com o código de um cliente que já existe.
+- Um funcionário só pode ser cadastrado com o código de uma squad que já existe.
+- Uma sprint só pode ser cadastrada com o código de uma squad que já existe.
+- Uma release só pode ser cadastrada com o código de um projeto e de uma squad que já existem.
+- Uma tarefa só pode ser cadastrada com o código de um projeto e de uma squad que já existem.
+- Se uma tarefa estiver em uma sprint ou em uma release, o código dessa sprint ou release precisa existir. Se a tarefa ainda não estiver em nenhuma, esses campos podem ficar vazios.
+- Um teste de validação só pode ser cadastrado com o código de uma release e de um funcionário que já existem.
+
+Ao excluir:
+
+- Um cliente não pode ser excluído enquanto tiver projetos cadastrados com o código dele, já que esses projetos ficariam apontando para um cliente que não existe mais.
+- Um projeto não pode ser excluído enquanto tiver tarefas ou releases ligadas a ele.
+- Uma squad não pode ser excluída enquanto tiver funcionários, tarefas, sprints ou releases ligadas a ela.
+- Uma release não pode ser excluída enquanto tiver testes de validação ligados a ela.
+- Se uma sprint for excluída, as tarefas dela não são apagadas. O campo da sprint nessas tarefas fica vazio, e elas ficam sem sprint até serem colocadas em outra.
+
+Outras regras do negócio:
+
+- Toda squad deve ter um, e apenas um, líder técnico.
+- Uma tarefa só pode entrar em uma sprint da mesma squad que resolve a tarefa, e em uma release do mesmo projeto da tarefa.
+- O funcionário que executa um teste de validação deve ter o papel de testador.
 
 ## Git e GitHub: branches, pull request, merge, rebase e conflitos
