@@ -40,6 +40,74 @@ Por exemplo, a regra "um cliente possui vários projetos" é desenhada em Chen c
 
 ## Q3. Diagrama ER
 
+```mermaid
+erDiagram
+    CLIENTE ||--o{ PROJETO : possui
+    PROJETO ||--o{ TAREFA : contem
+    PROJETO ||--o{ RELEASE : recebe
+    FUNCIONARIO }|--|| SQUAD : compoe
+    SQUAD ||--o{ TAREFA : resolve
+    SQUAD ||--o{ SPRINT : organiza
+    SQUAD ||--o{ RELEASE : planeja
+    SPRINT |o--o{ TAREFA : inclui
+    RELEASE |o--o{ TAREFA : agrupa
+    RELEASE ||--o{ TESTE_VALIDACAO : "passa por"
+    FUNCIONARIO ||--o{ TESTE_VALIDACAO : executa
+
+    CLIENTE {
+        int codigo PK
+        string nome
+        string email
+    }
+    PROJETO {
+        int codigo PK
+        string nome
+        date data_inicio
+    }
+    SQUAD {
+        int codigo PK
+        string nome
+    }
+    FUNCIONARIO {
+        int codigo PK
+        string nome
+        string email
+        string papel
+    }
+    TAREFA {
+        int codigo PK
+        string descricao
+        string prioridade
+        string situacao
+        float estimativa_horas
+    }
+    SPRINT {
+        int codigo PK
+        int numero
+        date data_inicio
+        date data_fim
+    }
+    RELEASE {
+        int codigo PK
+        string versao
+        date data_prevista
+    }
+    TESTE_VALIDACAO {
+        int codigo PK
+        string descricao
+        date data_execucao
+        string resultado
+    }
+```
+
+Decisões do modelo:
+
+- Para não ter redundância, a tarefa não guarda o cliente, já que dá para descobrir o cliente pelo projeto da tarefa. Do mesmo jeito, a release fica ligada ao projeto, e por ele se chega ao cliente.
+- Uma tarefa pode estar em nenhuma ou em uma sprint (|o), porque ela pode estar esperando no backlog. A mesma ideia vale para a release.
+- Cada funcionário faz parte de uma squad, e cada squad tem pelo menos um funcionário (}|--||).
+- O papel do funcionário é um atributo que só aceita: desenvolvedor, testador, líder técnico, supervisor ou gerente de produto.
+- O modelo está no nível conceitual, então não tem chaves estrangeiras. Elas aparecem no mapeamento para o modelo relacional (Q4).
+
 ## Q4. Mapeamento para o Modelo Relacional
 
 ## Q5. Restrições de integridade referencial
