@@ -176,5 +176,3 @@ Outras regras do negócio:
 - Toda squad deve ter um, e apenas um, líder técnico.
 - Uma tarefa só pode entrar em uma sprint da mesma squad que resolve a tarefa, e em uma release do mesmo projeto da tarefa.
 - O funcionário que executa um teste de validação deve ter o papel de testador.
-
-## Git e GitHub: branches, pull request, merge, rebase e conflitos
