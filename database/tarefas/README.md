@@ -8,6 +8,10 @@ Este diretório reúne os **enunciados das tarefas** da disciplina de Banco de D
 |--------|---------|------|
 | Tarefa 01 — Conceitos de BD, ACID e SGBD | [tarefa-conceitos-bd.md](tarefa-conceitos-bd.md) | [Abrir](tarefa-conceitos-bd.md) |
 | Tarefa 02 — MER e Projeto de Banco de Dados Relacional | [tarefa-mer-bdr.md](tarefa-mer-bdr.md) | [Abrir](tarefa-mer-bdr.md) |
+| Tarefa 03 — Docker Compose, MariaDB e Administração de SGBD | [tarefa-docker-sgbd.md](tarefa-docker-sgbd.md) | [Abrir](tarefa-docker-sgbd.md) |
+| Tarefa 04 — Resolução de Problemas SQL no Beecrowd e Perfil Profissional | [tarefa-beecrowd-sql.md](tarefa-beecrowd-sql.md) | [Abrir](tarefa-beecrowd-sql.md) |
+| Tarefa 05 — Driver Direto e Mapeamento Objeto-Relacional (ORM) | [tarefa-odbc-orm.md](tarefa-odbc-orm.md) | [Abrir](tarefa-odbc-orm.md) |
+| Tarefa 06 — Atividade de Extensão: Publicação Técnica sobre APIs e Acesso a Dados | [tarefa-extensao-apis.md](tarefa-extensao-apis.md) | [Abrir](tarefa-extensao-apis.md) |
 
 ## Como entregar
 
