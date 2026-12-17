@@ -108,6 +108,12 @@ Neste diretório temos as orientações, links de enunciados e registros de entr
   * Link Tarefa 3 (issue): https://github.com/tacianosilva/bsi-tasks/issues/497
   * Link Repositório do Projeto: <https://github.com/MViniciusCoffe/SpendSmart>
 
+* `pauloandrehxh` (Paulo André Alves de Moura — G4):
+  * Link Tarefa 1 (issue): <https://github.com/tacianosilva/bsi-tasks/issues/457>
+  * Link Tarefa 2 (issue): <https://github.com/tacianosilva/bsi-tasks/issues/471>
+  * Link Tarefa 3 (issue): <https://github.com/tacianosilva/bsi-tasks/issues/498>
+  * Link Repositório do Projeto: <https://github.com/pauloandrehxh/arena-ufrn>
+
 ---
 
 ## 👥 Projetos de Grupo 2026.2
