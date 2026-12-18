@@ -42,6 +42,18 @@ Cada discente deve criar sua pasta com seu username do GitHub (`softwaretesting/
   * Link `tarefa02.md`:
   * Link Tarefa 3 (issue):
   * Link `tarefa03.md`:
+  * Link Tarefa 4 (issue): https://github.com/tacianosilva/bsi-tasks/issues/612
+  * Link `tarefa04.md`: softwaretesting/20262/tarefas/JaineSouz/tarefa04.md
+  * Link Tarefa 5 (issue):
+  * Link `tarefa05.md`:
+
+* `JosephDouglas7` (Joseph Douglas Moura Batista):
+  * Link Tarefa 1 (issue):
+  * Link `tarefa01.md`:
+  * Link Tarefa 2 (issue): https://github.com/tacianosilva/bsi-tasks/issues/463
+  * Link `tarefa02.md`:
+  * Link Tarefa 3 (issue):
+  * Link `tarefa03.md`:
   * Link Tarefa 4 (issue):
   * Link `tarefa04.md`:
   * Link Tarefa 5 (issue):
@@ -60,12 +72,13 @@ Cada discente deve criar sua pasta com seu username do GitHub (`softwaretesting/
   * Link Tarefa 5 (issue):
   * Link `tarefa05.md`:
 
-* `<username>`:
+* `<JaineSouz>`:
   * Link Tarefa 1 (issue):
-  * Link `tarefa01.md`:
+  * Link [`tarefa01.md`](https://github.com/tacianosilva/bsi-tasks/issues/448):
   * Link Tarefa 2 (issue):
-  * Link `tarefa02.md`:
+  * Link [`tarefa02.md`](https://github.com/tacianosilva/bsi-tasks/issues/467):
   * Link Tarefa 3 (issue):
+  * Link [`tarefa03.md`](https://github.com/tacianosilva/bsi-tasks/issues/504):
   * Link `tarefa03.md`:
   * Link Tarefa 4 (issue):
   * Link `tarefa04.md`:
